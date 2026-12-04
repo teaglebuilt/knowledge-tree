@@ -3,7 +3,7 @@ PY := uv run python
 # The one kb image: kb-api, kb-mcp-read and the sync job (must match
 # chart/values.yaml image.* unless overridden)
 IMAGE_REPO ?= ghcr.io/teaglebuilt/kb
-IMAGE_TAG  ?= 0.5.0
+IMAGE_TAG  ?= 0.5.1
 IMAGE      ?= $(IMAGE_REPO):$(IMAGE_TAG)
 GHCR_HOST  ?= ghcr.io
 GHCR_SCOPES ?= write:packages,read:packages

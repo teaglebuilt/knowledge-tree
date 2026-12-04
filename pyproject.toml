@@ -1,6 +1,6 @@
 [project]
 name = "knowledge-tree"
-version = "0.5.0"
+version = "0.5.1"
 description = "Knowledge Tree: local-first RAG over a git-backed markdown knowledge base (LanceDB local, Qdrant on k8s), served as the kb API and MCP."
 requires-python = ">=3.11"
 # Runtime dependencies of the ghcr.io/teaglebuilt/kb image (API, read MCP,

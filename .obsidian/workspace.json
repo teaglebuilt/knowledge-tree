@@ -20,8 +20,23 @@
               "icon": "lucide-file",
               "title": "gpu-programming-using-rust-and-cuda-gitforgits"
             }
+          },
+          {
+            "id": "69ddc041a586ed06",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "tree/infrastructure/kubernetes/ai/infrastructure/30-ai-security-compliance.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "30-ai-security-compliance"
+            }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -80,7 +95,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 347.3620300292969
+    "width": 470.77545166015625
   },
   "right": {
     "id": "4c3e39d505734e6e",
@@ -185,8 +200,19 @@
       "bases:Create new base": false
     }
   },
-  "active": "75521912599ac75e",
+  "active": "69ddc041a586ed06",
   "lastOpenFiles": [
+    "tree/infrastructure/kubernetes/ai/infrastructure/18-llm-serving-architecture.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/22-llm-privacy-security.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/45-ai-ml-ops-runbook.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/99-kubeflow-ai-platform-guide.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/10-model-deployment-management.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/02-ai-ml-workloads.md",
+    "tree/infrastructure/kubernetes/ai/ai-agents/38-agent-harness-performance-cost.md",
+    "tree/infrastructure/kubernetes/ai/agent-runtime/07-agent-framework-selection-guide.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/05-distributed-training-frameworks.md",
+    "tree/ai/ml-model-deployment.md",
+    "reading-progress.json",
     "chart/templates/mcp/kb-read.yaml",
     "chart/templates/mcp/kb-write.yaml",
     "chart/templates/mcp",
@@ -196,8 +222,6 @@
     "kb/api/__pycache__/__main__.cpython-313.pyc",
     "kb/mcp/__pycache__/__main__.cpython-313.pyc",
     "kb/api/__pycache__/app.cpython-313.pyc",
-    "kb/api/__pycache__/__init__.cpython-313.pyc",
-    "kb/api/__pycache__",
     "tree/data/web-scraping-and-data-collection.md",
     "tree/data/nosql-data-modeling.md",
     "tree/data/ml-pipeline-orchestration.md",
@@ -214,15 +238,6 @@
     "tree/application/architecture/ai-drug-discovery.md",
     "tree/application/architecture/digital-twin-factory.md",
     "tree/application/architecture/metaverse-digital-twin.md",
-    "tree/application/architecture/smart-logistics-architecture.md",
-    "tree/application/architecture/social-gaming-metaverse.md",
-    "tree/application/architecture/smart-port-shipping.md",
-    "tree/application/architecture/smart-mining.md",
-    "tree/application/architecture/smart-customs.md",
-    "tree/application/architecture/smart-elderly-care.md",
-    "tree/application/architecture/quantitative-trading.md",
-    "tree/application/architecture/insurtech.md",
-    "tree/application/architecture/video-shortform-architecture.md",
-    "tree/application/architecture/supply-chain-finance.md"
+    "tree/application/architecture/smart-logistics-architecture.md"
   ]
 }

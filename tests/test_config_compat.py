@@ -37,6 +37,25 @@ def test_conflicting_values_fail(monkeypatch):
 
 
 def test_default_when_neither_set(monkeypatch):
-    monkeypatch.delenv("KB_API_PORT", raising=False)
-    monkeypatch.delenv("KB_INGEST_PORT", raising=False)
-    assert config.env_compat("KB_API_PORT", "3000") == "3000"
+    monkeypatch.delenv("KB_API_WRITE_PATH_PREFIXES", raising=False)
+    monkeypatch.delenv("KB_INGEST_PATH_PREFIXES", raising=False)
+    assert config.env_compat("KB_API_WRITE_PATH_PREFIXES", "tree/") == "tree/"
+
+
+def test_kubernetes_service_links_are_not_config(monkeypatch):
+    """Services kb-ingest / kb-api inject KB_INGEST_PORT / KB_API_PORT=tcp://…
+    into every pod in the namespace; config import must survive that."""
+    import importlib
+
+    monkeypatch.setenv("KB_INGEST_PORT", "tcp://10.96.0.12:3000")
+    monkeypatch.setenv("KB_API_PORT", "tcp://10.96.0.13:3000")
+    monkeypatch.setenv("KB_INGEST_TOKEN", "tcp://not-a-link-but-ignored")
+    monkeypatch.delenv("KB_API_WRITE_TOKEN", raising=False)
+    try:
+        reloaded = importlib.reload(config)
+        assert reloaded.KB_API_PORT == 3000
+        monkeypatch.setenv("KB_API_PORT", "8080")
+        assert importlib.reload(config).KB_API_PORT == 8080
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)

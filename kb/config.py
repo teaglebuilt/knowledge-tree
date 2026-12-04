@@ -131,19 +131,29 @@ _LEGACY_ENV = {
     "KB_API_ALLOW_ANONYMOUS_WRITES": "KB_INGEST_ALLOW_ANONYMOUS",
     "KB_API_WRITE_PATH_PREFIXES": "KB_INGEST_PATH_PREFIXES",
     "KB_API_MAX_BODY_BYTES": "KB_INGEST_MAX_BODY_BYTES",
-    "KB_API_HOST": "KB_INGEST_HOST",
-    "KB_API_PORT": "KB_INGEST_PORT",
     "KB_MCP_WRITE_PATH_PREFIXES": "KB_MCP_INGEST_PATH_PREFIXES",
     "KB_MCP_WRITE_SOURCE_TYPES": "KB_MCP_INGEST_SOURCE_TYPES",
     "KB_MCP_WRITE_MAX_BYTES": "KB_MCP_INGEST_MAX_BYTES",
 }
 
 
+def _service_link(value: str | None) -> bool:
+    """Kubernetes injects <SERVICE>_PORT=tcp://ip:port for every Service in the
+    namespace, so a `kb-ingest` or `kb-api` Service sets KB_INGEST_PORT /
+    KB_API_PORT in every pod. Such a value is never configuration."""
+    return bool(value) and value.strip().startswith(("tcp://", "udp://", "sctp://"))
+
+
+def _getenv(name: str) -> str | None:
+    value = os.environ.get(name)
+    return None if _service_link(value) else value
+
+
 def env_compat(name: str, default: str) -> str:
     """Resolve `name`, falling back to its deprecated alias in _LEGACY_ENV."""
     legacy = _LEGACY_ENV.get(name)
-    value = os.environ.get(name)
-    old = os.environ.get(legacy) if legacy else None
+    value = _getenv(name)
+    old = _getenv(legacy) if legacy else None
     if value is not None and old is not None and value.strip() != old.strip():
         raise ValueError(f"{name} and deprecated {legacy} are both set and differ; unset {legacy}")
     if value is not None:
@@ -179,8 +189,10 @@ KB_API_ALLOW_ANONYMOUS_WRITES = _flag_compat("KB_API_ALLOW_ANONYMOUS_WRITES")
 KB_API_WRITE_PATH_PREFIXES = _csv_compat("KB_API_WRITE_PATH_PREFIXES", "tree/")
 #: HTTP body cap for every route, including /mcp.
 KB_API_MAX_BODY_BYTES = int(env_compat("KB_API_MAX_BODY_BYTES", str(2 * 1024 * 1024)))
-KB_API_HOST = env_compat("KB_API_HOST", "0.0.0.0")
-KB_API_PORT = int(env_compat("KB_API_PORT", "3000"))
+# Listen address for `python -m kb.api`. KB_INGEST_PORT is deliberately NOT a
+# legacy alias: it is the Service-link variable of the old `kb-ingest` Service.
+KB_API_HOST = _getenv("KB_API_HOST") or "0.0.0.0"
+KB_API_PORT = int(_getenv("KB_API_PORT") or "3000")
 
 # Agents (kb-mcp-write) get a narrower slice than the HTTP callers: their own
 # path prefix, a closed set of source types, a size cap, and a mandatory
