@@ -202,6 +202,7 @@
   },
   "active": "69ddc041a586ed06",
   "lastOpenFiles": [
+    "reading-progress.json",
     "tree/infrastructure/kubernetes/ai/infrastructure/18-llm-serving-architecture.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/22-llm-privacy-security.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/45-ai-ml-ops-runbook.md",
@@ -212,7 +213,6 @@
     "tree/infrastructure/kubernetes/ai/agent-runtime/07-agent-framework-selection-guide.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/05-distributed-training-frameworks.md",
     "tree/ai/ml-model-deployment.md",
-    "reading-progress.json",
     "chart/templates/mcp/kb-read.yaml",
     "chart/templates/mcp/kb-write.yaml",
     "chart/templates/mcp",
@@ -237,7 +237,6 @@
     "knowledge-tree-chatgpt-memory-plan.md",
     "tree/application/architecture/ai-drug-discovery.md",
     "tree/application/architecture/digital-twin-factory.md",
-    "tree/application/architecture/metaverse-digital-twin.md",
-    "tree/application/architecture/smart-logistics-architecture.md"
+    "tree/application/architecture/metaverse-digital-twin.md"
   ]
 }
