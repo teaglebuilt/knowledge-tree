@@ -83,7 +83,7 @@ Prerequisites on the application cluster, in the chart namespace:
 - The controller image `ghcr.io/teaglebuilt/doc2vec:<version>`. Upstream only
   publishes the MCP image, so build the controller from the pinned upstream
   tag: `make doc2vec-build` (local, this machine's arch) or
-  `make doc2vec-push` (amd64 + arm64, pushed to GHCR). The image is private
+  `make doc2vec-push` (amd64, pushed to GHCR). The image is private
   by default on GHCR, which is why the controller pulls with `ghcr-secret`.
 
 Prerequisites on mlops:
