@@ -75,22 +75,28 @@ def test_tool_schemas_come_from_the_canonical_models():
         assert set(schema.get("required", [])) == required, name
 
 
-def test_only_documentation_agent_binds_the_write_server():
-    """No other AgentTemplate in this chart may bind kb-mcp-write or its tools."""
+def test_only_knowledge_agent_binds_the_write_server():
+    """In agent/chart only the knowledge-agent AgentTemplate may bind kb-mcp-write.
+
+    Subagent templates are compiled into the parent's runtime, so they must not
+    bind it either: a subagent that writes would bypass the parent's skills.
+    """
     templates = [
-        p for p in (ROOT / "chart" / "templates").rglob("*.yaml")
+        p for p in (ROOT / "agent" / "chart" / "templates").rglob("*.yaml")
         if "kind: AgentTemplate" in p.read_text()
     ]
-    assert len(templates) >= 2, "expected kb-scout and documentation AgentTemplates"
+    names = {p.parent.name for p in templates}
+    assert {"templates", "documentation", "kb-scout"} <= names, names
     for path in templates:
         text = path.read_text()
-        binds_writer = "kbWriter" in text or "kb_store_document" in text or "kb_ingest" in text
-        assert binds_writer == (path.parent.name == "documentation"), path
+        binds_writer = "mcp.write.name" in text or "kb_store_document" in text or "kb_ingest" in text
+        assert binds_writer == (path.parent.name == "templates"), path
 
 
-def test_scout_cannot_reach_the_writer_even_by_url():
-    values = yaml.safe_load((ROOT / "chart" / "values.yaml").read_text())
-    assert not any("kb-api" in o for o in values["knowledgeScoutAgent"]["egressOrigins"])
+def test_read_only_agents_cannot_reach_the_writer_even_by_url():
+    values = yaml.safe_load((ROOT / "agent" / "chart" / "values.yaml").read_text())
+    for agent in ("knowledgeScoutAgent", "documentationAgent"):
+        assert not any("kb-api" in o for o in values[agent]["egressOrigins"]), agent
 
 
 def test_values_keep_writer_prefixes_disjoint_from_tree_sync():

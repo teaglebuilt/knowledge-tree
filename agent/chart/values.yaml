@@ -1,0 +1,224 @@
+# knowledge-agent chart — the kagent agents for the knowledge tree and the
+# doc2vec documentation indexer they read from.
+#
+# Two releases, like the knowledge-tree chart:
+#   mlops        agents.enabled=true,  doc2vec.enabled=false  (kagent lives here)
+#   application  agents.enabled=false, doc2vec.enabled=true   (next to Qdrant)
+# The doc2vec MCP Service is Cilium-global so mlops agents reach it by its
+# cluster DNS name, the same way they reach kb-api.
+
+# Namespace for every resource in this chart.
+namespace: ai
+
+# ---------------------------------------------------------------------------
+# kagent agents (mlops)
+# ---------------------------------------------------------------------------
+agents:
+  # Gates every kagent resource (AgentTemplates, Agents, EgressPolicies,
+  # RemoteMCPServers). Set false on clusters without kagent CRDs.
+  enabled: true
+  harness: kagent
+  modelConfig: llmd-vllm-config
+  # agent/ is an Agent Plugins package (plugin.json + skills/). kagent clones it
+  # at an exact commit, so the skills only load once `commit` is set to a full
+  # SHA that contains agent/skills/. Empty → the plugin is not attached and the
+  # agents run on their system prompts alone.
+  plugin:
+    url: https://github.com/teaglebuilt/knowledge
+    commit: ""
+    path: agent
+    skills:
+      - query
+      - insert
+      - collect
+
+# MCP servers the agents bind. Binding a server is the permission boundary:
+# an agent can only write if it binds kb-mcp-write.
+mcp:
+  # kb-mcp-read: created by the knowledge-tree chart (MCPServer). Referenced only.
+  read:
+    name: kb-mcp-read
+  # kb-mcp-write: the write MCP mounted at /mcp on kb-api (application cluster).
+  write:
+    createRemoteMCPServer: true
+    name: kb-mcp-write
+    url: http://kb-api.ai.svc.cluster.local:3000/mcp
+    timeout: 120s
+    # Secret IN THE AGENT NAMESPACE holding the same token as kb-api's
+    # KB_API_WRITE_TOKEN. Sent as tokenHeader.
+    tokenSecret: kb-api-write-token
+    tokenSecretKey: KB_API_WRITE_TOKEN
+    tokenHeader: X-KB-Write-Token
+  # docs-mcp: doc2vec's MCP server (query_documentation, get_chunks) over the
+  # `documentation` collection. Deployed by this chart when doc2vec.enabled.
+  docs:
+    createRemoteMCPServer: true
+    name: docs-mcp
+    url: http://docs-mcp.ai.svc.cluster.local:3001/mcp
+    timeout: 60s
+  # Shared external servers, referenced only.
+  context7: context7
+  firecrawl: firecrawl
+  toolServer: kagent-tool-server
+
+# The orchestrator: answers knowledge questions, stores notes, and delegates
+# documentation indexing and gap scouting to its subagents.
+knowledgeAgent:
+  enabled: true
+  name: knowledge-agent
+  templateName: knowledge-agent
+  egressOrigins:
+    - http://kb-mcp-read.ai.svc.cluster.local:3000
+    - http://kb-api.ai.svc.cluster.local:3000
+    - http://docs-mcp.ai.svc.cluster.local:3001
+    - http://firecrawl-mcp.automation.svc.cluster.local:3000
+    - https://mcp.context7.com
+    - http://vllm-selfhosted.ai.svc.cluster.local:8000
+
+# Documentation subagent: finds a product's official docs, checks whether
+# doc2vec already indexes them, and returns a ready-to-merge doc2vec source.
+# Its AgentTemplate is always rendered (the orchestrator binds it); `enabled`
+# also deploys it as a standalone Agent, e.g. for homelab solutions-architect.
+documentationAgent:
+  enabled: true
+  name: documentation-agent
+  templateName: documentation
+  # Requires the kagent harness with the golang-adk image. Set false on
+  # codex/claude/byo harnesses, which reject outputSchema.
+  structuredOutput: true
+  # No kb-api origin: this agent has no write tools.
+  egressOrigins:
+    - http://kb-mcp-read.ai.svc.cluster.local:3000
+    - http://docs-mcp.ai.svc.cluster.local:3001
+    - http://firecrawl-mcp.automation.svc.cluster.local:3000
+    - https://mcp.context7.com
+    - http://vllm-selfhosted.ai.svc.cluster.local:8000
+
+# Knowledge-scout subagent: finds gaps in the tree and proposes new content.
+# Same rendering rule as documentationAgent.
+knowledgeScoutAgent:
+  enabled: true
+  name: knowledge-scout-agent
+  templateName: knowledge-scout
+  # Read-only: no kb-api origin, so the scout cannot reach the writer even by URL.
+  egressOrigins:
+    - http://kb-mcp-read.ai.svc.cluster.local:3000
+    - http://docs-mcp.ai.svc.cluster.local:3001
+    - http://firecrawl-mcp.automation.svc.cluster.local:3000
+    - https://mcp.context7.com
+    - http://vllm-selfhosted.ai.svc.cluster.local:8000
+
+# ---------------------------------------------------------------------------
+# doc2vec (application, next to Qdrant)
+# ---------------------------------------------------------------------------
+doc2vec:
+  enabled: false
+
+  # Every source writes to this one Qdrant collection; queries filter by
+  # product_name. It is separate from `knowledge` only because the schemas
+  # differ: doc2vec stores `content`/`url` payloads, its own sync-state points,
+  # and 1536-dim OpenAI vectors, where kb stores `text`/`path` at 384 dims.
+  collection: documentation
+
+  qdrant:
+    url: http://qdrant.data.svc.cluster.local
+    port: 6333
+    # Optional Secret with key QDRANT_API_KEY (same as the knowledge-tree chart).
+    apiKeySecret: mcp-secrets
+    apiKeySecretKey: QDRANT_API_KEY
+
+  # OpenAI-compatible embeddings. Default goes through agentgateway's OpenAI
+  # route, which injects the real key, so the client key is a placeholder.
+  embedding:
+    baseUrl: http://ai-gateway-mesh.ai.svc.cluster.local/openai/v1
+    model: text-embedding-3-small
+    # text-embedding-3-small is 1536; doc2vec's default 3072 is for -large.
+    dimension: 1536
+    # Empty → OPENAI_API_KEY is set to a placeholder (the gateway authenticates).
+    apiKeySecret: ""
+    apiKeySecretKey: OPENAI_API_KEY
+
+  # Curated sources. Each becomes a doc2vec website source in the one config
+  # the controller runs on `schedule`. The documentation agent returns entries
+  # in exactly this shape; add them here by PR.
+  #   - product: kagent           # product_name; lowercase [a-z0-9-]
+  #     version: latest
+  #     url: https://kagent.dev/docs/kagent/
+  #     sitemapUrl: https://kagent.dev/sitemap.xml   # optional
+  #     maxSize: 1048576                            # optional, bytes per page
+  sources:
+    - product: kagent
+      version: latest
+      url: https://kagent.dev/docs/kagent/
+  schedule: "17 3 * * *"
+  # BM25 sparse vector per chunk, for the MCP server's hybrid search (Qdrant >= 1.18).
+  keywordIndex: true
+
+  controller:
+    # The upstream release workflow only publishes the MCP image. Build this one
+    # from the doc2vec Dockerfile (`docker build --target runtime`) and push it.
+    image:
+      repository: ghcr.io/teaglebuilt/doc2vec
+      tag: "2.18.1"
+      pullPolicy: IfNotPresent
+    imagePullSecrets:
+      - name: ghcr-secret
+    port: 8080
+    maxParallel: 1
+    logRetentionDays: 14
+    # Secret with key DATABASE_URL (postgres://…). The Postgres database and role
+    # are created in homelab (data/apps/postgres), like kagent's own database.
+    databaseSecret: doc2vec-database
+    databaseSecretKey: DATABASE_URL
+    resources:
+      requests:
+        cpu: 100m
+        memory: 1Gi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+
+  # Headless Chrome reached over CDP. It renders untrusted pages, so it runs in
+  # its own pod with internet-only egress (see networkPolicy).
+  browser:
+    image:
+      repository: ghcr.io/browserless/chromium
+      tag: latest
+      pullPolicy: IfNotPresent
+    port: 3000
+    # Secret with key TOKEN, shared by browserless and the controller.
+    tokenSecret: doc2vec-browser
+    tokenSecretKey: TOKEN
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: "2"
+        memory: 2Gi
+
+  mcp:
+    name: docs-mcp
+    image:
+      repository: ghcr.io/kagent-dev/doc2vec/mcp
+      tag: "2.18.1"
+      pullPolicy: IfNotPresent
+    port: 3001
+    replicas: 1
+    hybridSearch: true
+    # Global so mlops agents can reach it through Cilium.
+    serviceAnnotations:
+      service.cilium.io/global: "true"
+      service.cilium.io/shared: "true"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  # CiliumNetworkPolicies: the browser may reach only the public internet on
+  # 80/443 (no cluster, no RFC1918), and only the controller may reach the browser.
+  networkPolicy:
+    enabled: true

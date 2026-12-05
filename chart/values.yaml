@@ -1,4 +1,6 @@
-# knowledge-tree chart — kb-mcp-read, kb-api (+ kb-mcp-write), kb sync, and the kagent agents.
+# knowledge-tree chart — kb-mcp-read, kb-api (+ kb-mcp-write), and kb sync.
+# The kagent agents, the kb-mcp-write RemoteMCPServer and doc2vec moved to the
+# knowledge-agent chart (agent/chart) in 4.0.0.
 # Values layout changed in chart 3.0.0: mcpServer.* -> mcp.read.*, ingest.* ->
 # api.*, docsAgent.kbIngest.* -> docsAgent.kbWriter.* (docs/api.md#migration).
 # values.schema.json rejects the old keys so a stale overlay fails loudly.
@@ -41,14 +43,15 @@ api:
   writePolicy:
     # Comma-separated path prefixes HTTP writers may own. Must stay DISJOINT
     # from paths `kb sync` owns: n8n YouTube writes tree/youtube/, agents
-    # write tree/docs/.
-    pathPrefixes: "tree/youtube/,tree/docs/"
+    # write tree/docs/ (legacy documentation agent) and tree/agent/.
+    pathPrefixes: "tree/youtube/,tree/docs/,tree/agent/"
   # Agent-facing write MCP (/mcp on the same Service): kb_store_document +
   # kb_document_status. Narrower than HTTP: own prefix, closed source types,
   # size cap, mandatory source_url.
   mcpWrite:
-    pathPrefixes: "tree/docs/"
-    sourceTypes: "documentation"
+    # tree/agent/ + article: the knowledge-agent `insert` skill.
+    pathPrefixes: "tree/docs/,tree/agent/"
+    sourceTypes: "documentation,article"
     maxBytes: "524288"
     # Also serve kb_ingest / kb_ingest_status while agents migrate.
     legacyTools: true
@@ -155,51 +158,3 @@ securityContext:
 writableVolumes:
   home: true
   tmp: true
-
-knowledgeScoutAgent:
-  # knowledge-scout Agent (chart/templates/agents/kb-scout/) — enable when ready.
-  enabled: true
-  # Agent and EgressPolicy name (the Agent references its policy by this name).
-  name: knowledge-scout-agent
-  # Read-only: no kb-api origin, so the scout cannot reach the writer even by URL.
-  egressOrigins:
-    - http://kb-mcp-read.ai.svc.cluster.local:3000
-    - http://firecrawl-mcp.automation.svc.cluster.local:3000
-    - https://mcp.context7.com
-    - http://vllm-selfhosted.ai.svc.cluster.local:8000
-
-# Documentation agent: harvests whole documentation sets into tree/docs/.
-# Gated by docsAgent.enabled alone. Deploy with kagent on mlops; set false on
-# any cluster without kagent CRDs (e.g. application).
-# Bound as a subAgent by homelab solutions-architect (conversation hand-off).
-docsAgent:
-  enabled: true
-  templateName: documentation
-  name: documentation-agent
-  modelConfig: llmd-vllm-config
-  # Pages scraped+ingested per run. Every page passes through the model's
-  # context (scrape result + kb_store_document args), so keep this small on 32k models.
-  maxPagesPerRun: 8
-  # Requires the kagent harness with the golang-adk image (homelab harness
-  # `kagent` uses it). Set false on codex/claude/byo harnesses, which reject it.
-  structuredOutput: true
-  # RemoteMCPServer for the write MCP. kb-api runs on the cluster that hosts
-  # Qdrant; the Cilium global Service makes this DNS name resolve on mlops.
-  kbWriter:
-    createRemoteMCPServer: true
-    name: kb-mcp-write
-    url: http://kb-api.ai.svc.cluster.local:3000/mcp
-    timeout: 120s
-    # Secret IN THE AGENT NAMESPACE (mlops/ai) holding the same token as the
-    # kb-api Deployment's KB_API_WRITE_TOKEN. Sent as tokenHeader.
-    tokenSecret: kb-api-write-token
-    tokenSecretKey: KB_API_WRITE_TOKEN
-    tokenHeader: X-KB-Write-Token
-  # Explicit egress (inferred policy alone does not reach actors — homelab
-  # solutions-architect learned this the hard way).
-  egressOrigins:
-    - http://kb-mcp-read.ai.svc.cluster.local:3000
-    - http://kb-api.ai.svc.cluster.local:3000
-    - http://firecrawl-mcp.automation.svc.cluster.local:3000
-    - https://mcp.context7.com
-    - http://vllm-selfhosted.ai.svc.cluster.local:8000

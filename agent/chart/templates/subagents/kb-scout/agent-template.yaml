@@ -1,19 +1,19 @@
-{{- if .Values.knowledgeScoutAgent.enabled }}
+{{- $a := .Values.knowledgeScoutAgent }}
+{{- if and .Values.agents.enabled (or .Values.knowledgeAgent.enabled $a.enabled) }}
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
 metadata:
-  name: knowledge-scout
-  namespace: ai
+  name: {{ $a.templateName }}
+  namespace: {{ .Values.namespace }}
   labels:
-    app.kubernetes.io/name: knowledge-scout
-    app.kubernetes.io/part-of: knowledge-tree
+    {{- include "knowledge-agent.labels" (dict "name" $a.templateName "component" "knowledge-scout") | nindent 4 }}
 spec:
   description: >-
     Research agent that finds gaps in the knowledge tree via kb_search,
     scouts fresh external sources, and proposes citeable content for tree/
   modelConfig:
-    name: llmd-vllm-config
+    name: {{ .Values.agents.modelConfig }}
   promptTemplate:
     dataSources:
       - name: kagent-builtin-prompts
@@ -33,6 +33,9 @@ spec:
     ## Tools (use in this order)
     1. `kb_search` — semantic search over the existing `knowledge` collection
        (paths under `tree/…`, headings, tags, chunk text). **Always first.**
+       `query_documentation` (`dbName: "{{ .Values.doc2vec.collection }}"`) —
+       the indexed vendor docs. A topic the vendor docs already cover is not a
+       gap unless the tree lacks the lab notes, tradeoffs or failure modes.
     2. `datetime_get_current_time` — freshness window (last 1–2 weeks).
     3. Firecrawl — web/YouTube/Reddit/HN/blogs; papers; GitHub research.
     4. `shell` — light local checks only when needed (never cluster mutate).
@@ -113,18 +116,28 @@ spec:
     - mcp:
         server:
           kind: RemoteMCPServer
-          name: kagent-tool-server
+          name: {{ .Values.mcp.toolServer }}
         tools:
           - shell
           - datetime_get_current_time
     - mcp:
         server:
           kind: RemoteMCPServer
-          name: firecrawl
+          name: {{ .Values.mcp.docs.name }}
+        tools:
+          - query_documentation
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: {{ .Values.mcp.firecrawl }}
         tools:
           - firecrawl_search
           - firecrawl_agent
           - firecrawl_agent_status
           - firecrawl_research_search_github
           - firecrawl_research_search_papers
+{{- end }}
+{{- if and .Values.agents.enabled $a.enabled }}
+{{ include "knowledge-agent.agent" (dict "root" $ "agent" $a "component" "knowledge-scout") }}
+{{ include "knowledge-agent.egressPolicy" (dict "root" $ "agent" $a) }}
 {{- end }}
