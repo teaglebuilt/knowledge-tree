@@ -7,7 +7,7 @@ agents:
   modelConfig: llmd-vllm-config
   plugin:
     url: https://github.com/teaglebuilt/knowledge
-    commit: ""
+    commit: "9a0628bf559c13ec633adf774c11583fa8c2ffc6"
     path: agent
     skills:
       - query
