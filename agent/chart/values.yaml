@@ -1,28 +1,10 @@
-# knowledge-agent chart — the kagent agents for the knowledge tree and the
-# doc2vec documentation indexer they read from.
-#
-# Two releases, like the knowledge-tree chart:
-#   mlops        agents.enabled=true,  doc2vec.enabled=false  (kagent lives here)
-#   application  agents.enabled=false, doc2vec.enabled=true   (next to Qdrant)
-# The doc2vec MCP Service is Cilium-global so mlops agents reach it by its
-# cluster DNS name, the same way they reach kb-api.
-
-# Namespace for every resource in this chart.
+---
 namespace: ai
 
-# ---------------------------------------------------------------------------
-# kagent agents (mlops)
-# ---------------------------------------------------------------------------
 agents:
-  # Gates every kagent resource (AgentTemplates, Agents, EgressPolicies,
-  # RemoteMCPServers). Set false on clusters without kagent CRDs.
   enabled: true
   harness: kagent
   modelConfig: llmd-vllm-config
-  # agent/ is an Agent Plugins package (plugin.json + skills/). kagent clones it
-  # at an exact commit, so the skills only load once `commit` is set to a full
-  # SHA that contains agent/skills/. Empty → the plugin is not attached and the
-  # agents run on their system prompts alone.
   plugin:
     url: https://github.com/teaglebuilt/knowledge
     commit: ""
@@ -32,20 +14,14 @@ agents:
       - insert
       - collect
 
-# MCP servers the agents bind. Binding a server is the permission boundary:
-# an agent can only write if it binds kb-mcp-write.
 mcp:
-  # kb-mcp-read: created by the knowledge-tree chart (MCPServer). Referenced only.
   read:
     name: kb-mcp-read
-  # kb-mcp-write: the write MCP mounted at /mcp on kb-api (application cluster).
   write:
     createRemoteMCPServer: true
     name: kb-mcp-write
     url: http://kb-api.ai.svc.cluster.local:3000/mcp
     timeout: 120s
-    # Secret IN THE AGENT NAMESPACE holding the same token as kb-api's
-    # KB_API_WRITE_TOKEN. Sent as tokenHeader.
     tokenSecret: kb-api-write-token
     tokenSecretKey: KB_API_WRITE_TOKEN
     tokenHeader: X-KB-Write-Token
@@ -75,10 +51,6 @@ knowledgeAgent:
     - https://mcp.context7.com
     - http://vllm-selfhosted.ai.svc.cluster.local:8000
 
-# Documentation subagent: finds a product's official docs, checks whether
-# doc2vec already indexes them, and returns a ready-to-merge doc2vec source.
-# Its AgentTemplate is always rendered (the orchestrator binds it); `enabled`
-# also deploys it as a standalone Agent, e.g. for homelab solutions-architect.
 documentationAgent:
   enabled: true
   name: documentation-agent
@@ -108,31 +80,19 @@ knowledgeScoutAgent:
     - https://mcp.context7.com
     - http://vllm-selfhosted.ai.svc.cluster.local:8000
 
-# ---------------------------------------------------------------------------
-# doc2vec (application, next to Qdrant)
-# ---------------------------------------------------------------------------
 doc2vec:
   enabled: false
-
-  # Every source writes to this one Qdrant collection; queries filter by
-  # product_name. It is separate from `knowledge` only because the schemas
-  # differ: doc2vec stores `content`/`url` payloads, its own sync-state points,
-  # and 1536-dim OpenAI vectors, where kb stores `text`/`path` at 384 dims.
   collection: documentation
 
   qdrant:
     url: http://qdrant.data.svc.cluster.local
     port: 6333
-    # Optional Secret with key QDRANT_API_KEY (same as the knowledge-tree chart).
     apiKeySecret: mcp-secrets
     apiKeySecretKey: QDRANT_API_KEY
 
-  # OpenAI-compatible embeddings. Default goes through agentgateway's OpenAI
-  # route, which injects the real key, so the client key is a placeholder.
   embedding:
     baseUrl: http://ai-gateway-mesh.ai.svc.cluster.local/openai/v1
     model: text-embedding-3-small
-    # text-embedding-3-small is 1536; doc2vec's default 3072 is for -large.
     dimension: 1536
     # Empty → OPENAI_API_KEY is set to a placeholder (the gateway authenticates).
     apiKeySecret: ""
@@ -155,8 +115,6 @@ doc2vec:
   keywordIndex: true
 
   controller:
-    # The upstream release workflow only publishes the MCP image. Build this one
-    # from the doc2vec Dockerfile (`docker build --target runtime`) and push it.
     image:
       repository: ghcr.io/teaglebuilt/doc2vec
       tag: "2.18.1"

@@ -80,9 +80,11 @@ Prerequisites on the application cluster, in the chart namespace:
   for the controller's run history (add them next to kagent's in homelab
   `data/apps/postgres`).
 - `doc2vec-browser` Secret, key `TOKEN` — shared by browserless and the controller.
-- The controller image: upstream only publishes the MCP image. Build
-  `docker build --target runtime` from the doc2vec repo and push it to
-  `doc2vec.controller.image`.
+- The controller image `ghcr.io/teaglebuilt/doc2vec:<version>`. Upstream only
+  publishes the MCP image, so build the controller from the pinned upstream
+  tag: `make doc2vec-build` (local, this machine's arch) or
+  `make doc2vec-push` (amd64 + arm64, pushed to GHCR). The image is private
+  by default on GHCR, which is why the controller pulls with `ghcr-secret`.
 
 Prerequisites on mlops:
 

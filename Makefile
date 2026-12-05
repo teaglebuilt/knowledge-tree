@@ -17,6 +17,14 @@ API_QDRANT_SECRET ?= qdrant-apikey
 MCP_CONTEXT ?= mlops
 CHART_DIR ?= chart
 AGENT_CHART_DIR ?= agent/chart
+# doc2vec controller image. Upstream only publishes its MCP image, so the
+# controller is built from the pinned upstream tag (target `runtime`: no bundled
+# browser; the chart runs browserless in its own pod). Keep DOC2VEC_VERSION in
+# step with agent/chart appVersion and doc2vec.controller.image.tag.
+DOC2VEC_VERSION ?= 2.18.1
+DOC2VEC_REPO_URL ?= https://github.com/kagent-dev/doc2vec
+DOC2VEC_IMAGE ?= ghcr.io/teaglebuilt/doc2vec:$(DOC2VEC_VERSION)
+DOC2VEC_PLATFORMS ?= linux/amd64,linux/arm64
 AGENT_RELEASE ?= knowledge-agent
 DOC2VEC_RELEASE ?= knowledge-agent-doc2vec
 GHCR_USER ?= teaglebuilt
@@ -27,7 +35,7 @@ BUILDKIT_PROGRESS ?= plain
 .DEFAULT_GOAL := help
 .PHONY: help install extract ingest reindex index query sync mcp golden clean \
         docker-build docker-login docker-push helm-deploy push-chart translate-scan \
-        api helm-deploy-api helm-deploy-agent helm-deploy-doc2vec push-agent-chart \
+        api helm-deploy-api helm-deploy-agent helm-deploy-doc2vec push-agent-chart doc2vec-build doc2vec-push \
         import-chatgpt test openapi \
         mcp-retrieval ingest-api helm-deploy-ingest \
         secrets-status secrets-encrypt secrets-decrypt secrets-check secrets-config secrets-hooks
@@ -159,6 +167,19 @@ helm-deploy-doc2vec: ## Install/upgrade the knowledge-agent chart's doc2vec on t
 
 push-agent-chart: ## Package agent/chart and push it to $(OCI_REGISTRY)
 	@$(MAKE) --no-print-directory push-chart CHART_DIR=$(AGENT_CHART_DIR)
+
+doc2vec-build: ## Build the doc2vec controller image for this machine's arch (loads into local docker)
+	@set -e; src=$$(mktemp -d); trap 'rm -rf "$$src"' EXIT; \
+	git clone -q --depth 1 --branch v$(DOC2VEC_VERSION) $(DOC2VEC_REPO_URL) "$$src"; \
+	DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) BUILDKIT_PROGRESS=$(BUILDKIT_PROGRESS) \
+		docker build --target runtime -t $(DOC2VEC_IMAGE) "$$src"
+
+doc2vec-push: docker-login ## Build the doc2vec controller image for DOC2VEC_PLATFORMS and push it to GHCR
+	@set -e; src=$$(mktemp -d); trap 'rm -rf "$$src"' EXIT; \
+	git clone -q --depth 1 --branch v$(DOC2VEC_VERSION) $(DOC2VEC_REPO_URL) "$$src"; \
+	docker buildx build --target runtime --platform $(DOC2VEC_PLATFORMS) \
+		-t $(DOC2VEC_IMAGE) --push "$$src"; \
+	echo "pushed $(DOC2VEC_IMAGE)"
 
 helm-deploy-ingest: ## (deprecated) use `make helm-deploy-api`; installs the NEW release beside the old one
 	@echo "make helm-deploy-ingest is deprecated; running make helm-deploy-api (release $(API_RELEASE))." >&2
