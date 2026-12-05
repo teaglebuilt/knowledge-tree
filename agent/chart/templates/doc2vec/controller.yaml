@@ -1,0 +1,107 @@
+{{- if .Values.doc2vec.enabled }}
+{{- $d := .Values.doc2vec }}
+{{- $c := $d.controller }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc2vec-controller
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "controller") | nindent 4 }}
+spec:
+  # Single replica: the doc2vec scheduler is not distributed.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "knowledge-agent.doc2vecSelector" "controller" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "controller") | nindent 8 }}
+      annotations:
+        checksum/sources: {{ include (print $.Template.BasePath "/doc2vec/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with $c.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: controller
+          image: "{{ $c.image.repository }}:{{ $c.image.tag }}"
+          imagePullPolicy: {{ $c.image.pullPolicy }}
+          command:
+            - node
+            - dist/doc2vec.js
+            - controller
+            - --port={{ $c.port }}
+            - --max-parallel={{ $c.maxParallel }}
+            - --log-retention-days={{ $c.logRetentionDays }}
+            - /etc/doc2vec
+          ports:
+            - name: http
+              containerPort: {{ $c.port }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $c.databaseSecret }}
+                  key: {{ $c.databaseSecretKey }}
+            - name: BROWSER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $d.browser.tokenSecret }}
+                  key: {{ $d.browser.tokenSecretKey }}
+            - name: BROWSER_WS_ENDPOINT
+              value: "ws://doc2vec-browser.{{ .Values.namespace }}.svc.cluster.local:{{ $d.browser.port }}?token=$(BROWSER_TOKEN)"
+            {{- include "knowledge-agent.qdrantKeyEnv" . | nindent 12 }}
+            {{- include "knowledge-agent.embeddingEnv" . | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          securityContext:
+            {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml $c.resources | nindent 12 }}
+          volumeMounts:
+            - name: sources
+              mountPath: /etc/doc2vec
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: sources
+          configMap:
+            name: doc2vec-sources
+        - name: tmp
+          emptyDir: {}
+---
+# ClusterIP only. The controller API has no authentication: expose the UI
+# through the gateway with OIDC, never directly.
+apiVersion: v1
+kind: Service
+metadata:
+  name: doc2vec-controller
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "controller") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "knowledge-agent.doc2vecSelector" "controller" | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $c.port }}
+      targetPort: http
+{{- end }}

@@ -15,20 +15,21 @@ import pytest
 CHART = Path(__file__).resolve().parent.parent / "chart"
 
 OVERLAYS = {
-    "mlops": ["--set", "knowledgeScoutAgent.enabled=false"],
+    "mlops": [],
     "application": [
         "--set", "api.enabled=true",
         "--set", "mcp.read.enabled=false",
-        "--set", "knowledgeScoutAgent.enabled=false",
-        "--set", "docsAgent.enabled=false",
     ],
 }
 
-#: Chart 2.x overlay keys; values.schema.json must reject each one.
+#: Removed overlay keys (chart 2.x, and the agents that moved to agent/chart in
+#: 4.0.0); values.schema.json must reject each one.
 LEGACY_OVERLAYS = [
     ["--set", "ingest.enabled=true"],
     ["--set", "mcpServer.enabled=false"],
     ["--set", "docsAgent.kbIngest.name=kb-ingest"],
+    ["--set", "docsAgent.enabled=false"],
+    ["--set", "knowledgeScoutAgent.enabled=false"],
 ]
 
 pytestmark = pytest.mark.skipif(shutil.which("helm") is None, reason="helm not installed")
@@ -75,15 +76,14 @@ def test_no_duplicate_objects(overlay):
     assert len(ids) == len(set(ids)), sorted(i for i in ids if ids.count(i) > 1)
 
 
-def test_mlops_renders_read_mcp_and_docs_agent():
+def test_mlops_renders_read_mcp_only():
     docs = _docs(OVERLAYS["mlops"])
-    remotes = {d["metadata"]["name"]: d for d in docs if d["kind"] == "RemoteMCPServer"}
-    assert set(remotes) == {"kb-mcp-read", "kb-mcp-write"}
-    assert remotes["kb-mcp-write"]["spec"]["url"] == "http://kb-api.ai.svc.cluster.local:3000/mcp"
-    header = remotes["kb-mcp-write"]["spec"]["headersFrom"][0]
-    assert header["name"] == "X-KB-Write-Token"
     assert {d["metadata"]["name"] for d in docs if d["kind"] == "MCPServer"} == {"kb-mcp-read"}
-    assert "Deployment" not in {d["kind"] for d in docs}  # kb-api lives on application
+    # kb-mcp-write, the agents and doc2vec live in the knowledge-agent chart.
+    assert {d["metadata"]["name"] for d in docs if d["kind"] == "RemoteMCPServer"} == {"kb-mcp-read"}
+    kinds = {d["kind"] for d in docs}
+    assert not kinds & {"AgentTemplate", "Agent", "EgressPolicy"}, kinds
+    assert "Deployment" not in kinds  # kb-api lives on application
 
 
 def test_application_renders_api_only():
@@ -105,13 +105,6 @@ def test_every_workload_uses_the_one_kb_image():
         elif d["kind"] in {"Deployment", "Job"}:
             images |= {c["image"] for c in d["spec"]["template"]["spec"]["containers"]}
     assert images and {i.rsplit(":", 1)[0] for i in images} == {"ghcr.io/teaglebuilt/kb"}
-
-
-def test_agents_bind_new_tool_names_only():
-    text = _render([])
-    assert "kb_store_document" in text and "kb_document_status" in text
-    for old in ("kb-retrieval", "kb-ingest", "kb_ingest"):
-        assert old not in text, old
 
 
 @pytest.mark.parametrize("args", LEGACY_OVERLAYS, ids=lambda a: a[1].split("=")[0])

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "knowledge-agent",
+  "version": "0.1.0",
+  "description": "Knowledge agent for the knowledge tree: query notes and indexed vendor docs, store sourced articles, and collect documentation through doc2vec.",
+  "author": {
+    "name": "teaglebuilt"
+  },
+  "repository": "https://github.com/teaglebuilt/knowledge",
+  "keywords": ["knowledge", "rag", "documentation", "doc2vec", "kagent"]
+}

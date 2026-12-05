@@ -1,0 +1,75 @@
+{{- if .Values.doc2vec.enabled }}
+{{- $b := .Values.doc2vec.browser }}
+---
+# Headless Chrome for doc2vec website sources, reached over CDP. It renders
+# untrusted pages, so it gets its own pod and internet-only egress.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc2vec-browser
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "browser") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "knowledge-agent.doc2vecSelector" "browser" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "browser") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: browser
+          image: "{{ $b.image.repository }}:{{ $b.image.tag }}"
+          imagePullPolicy: {{ $b.image.pullPolicy }}
+          ports:
+            - name: cdp
+              containerPort: {{ $b.port }}
+          env:
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $b.tokenSecret }}
+                  key: {{ $b.tokenSecretKey }}
+            # doc2vec holds one session for a whole sync; never time it out.
+            - name: TIMEOUT
+              value: "0"
+            - name: PORT
+              value: {{ $b.port | quote }}
+          readinessProbe:
+            tcpSocket:
+              port: cdp
+          securityContext:
+            {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml $b.resources | nindent 12 }}
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doc2vec-browser
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "browser") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "knowledge-agent.doc2vecSelector" "browser" | nindent 4 }}
+  ports:
+    - name: cdp
+      port: {{ $b.port }}
+      targetPort: cdp
+{{- end }}

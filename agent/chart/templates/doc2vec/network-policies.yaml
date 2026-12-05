@@ -1,0 +1,50 @@
+{{- if and .Values.doc2vec.enabled .Values.doc2vec.networkPolicy.enabled }}
+---
+# The browser fetches whatever URL a doc2vec source points at, so it is the
+# SSRF surface. It may reach DNS and the public internet on 80/443 only: no
+# cluster pods, no RFC1918, no link-local metadata. Only the controller may
+# connect to it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: doc2vec-browser
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "browser") | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "knowledge-agent.doc2vecSelector" "browser" | nindent 6 }}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            {{- include "knowledge-agent.doc2vecSelector" "controller" | nindent 12 }}
+      toPorts:
+        - ports:
+            - port: {{ .Values.doc2vec.browser.port | quote }}
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+{{- end }}

@@ -1,0 +1,12 @@
+---
+apiVersion: v2
+name: knowledge-agent
+description: >-
+  Knowledge agent for the knowledge tree — the kagent knowledge-agent with its
+  documentation and knowledge-scout subagents, plus the doc2vec documentation
+  indexer (controller, browser, MCP server) that fills the `documentation`
+  Qdrant collection.
+type: application
+version: 0.1.0
+# doc2vec release the images below are pinned to.
+appVersion: "2.18.1"

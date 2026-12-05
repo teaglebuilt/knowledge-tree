@@ -1,0 +1,80 @@
+{{- if .Values.doc2vec.enabled }}
+{{- $d := .Values.doc2vec }}
+{{- $m := $d.mcp }}
+---
+# doc2vec MCP server (query_documentation, get_chunks) over Qdrant. Read-only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $m.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "mcp") | nindent 4 }}
+spec:
+  replicas: {{ $m.replicas }}
+  selector:
+    matchLabels:
+      {{- include "knowledge-agent.doc2vecSelector" "mcp" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "mcp") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: mcp
+          image: "{{ $m.image.repository }}:{{ $m.image.tag }}"
+          imagePullPolicy: {{ $m.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $m.port }}
+          env:
+            - name: TRANSPORT_TYPE
+              value: http
+            - name: PORT
+              value: {{ $m.port | quote }}
+            - name: VECTOR_DB_TYPE
+              value: qdrant
+            - name: QDRANT_URL
+              value: "{{ $d.qdrant.url }}:{{ $d.qdrant.port }}"
+            - name: HYBRID_SEARCH
+              value: {{ $m.hybridSearch | quote }}
+            {{- include "knowledge-agent.qdrantKeyEnv" . | nindent 12 }}
+            {{- include "knowledge-agent.embeddingEnv" . | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          securityContext:
+            {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $m.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "mcp") | nindent 4 }}
+  {{- with $m.serviceAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "knowledge-agent.doc2vecSelector" "mcp" | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $m.port }}
+      targetPort: http
+{{- end }}

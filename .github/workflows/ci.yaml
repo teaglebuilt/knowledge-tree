@@ -21,11 +21,12 @@ jobs:
         run: uv lock --check
       - name: Unit, contract-snapshot and chart-render tests
         run: uv sync --frozen && uv run pytest -q tests
-      - name: Helm lint (both cluster overlays)
+      - name: Helm lint (both cluster overlays, both charts)
         run: |
           helm lint chart
-          helm lint chart --set api.enabled=true --set mcp.read.enabled=false \
-            --set knowledgeScoutAgent.enabled=false --set docsAgent.enabled=false
+          helm lint chart --set api.enabled=true --set mcp.read.enabled=false
+          helm lint agent/chart
+          helm lint agent/chart --set agents.enabled=false --set doc2vec.enabled=true
 
   image:
     needs: test

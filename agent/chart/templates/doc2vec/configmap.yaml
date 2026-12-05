@@ -1,0 +1,49 @@
+{{- if .Values.doc2vec.enabled }}
+{{- $d := .Values.doc2vec }}
+---
+# One doc2vec config holding every curated source. The controller re-reads it
+# on change (content-hash polling), so a values change needs no restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: doc2vec-sources
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "controller") | nindent 4 }}
+data:
+  documentation.yaml: |
+    name: {{ $d.collection }}
+    schedule: {{ $d.schedule | quote }}
+    embedding:
+      provider: openai
+      dimension: {{ $d.embedding.dimension }}
+      openai:
+        model: {{ $d.embedding.model | quote }}
+    sources:
+    {{- range $d.sources }}
+      {{- if not (regexMatch "^[a-z0-9][a-z0-9-]*$" .product) }}
+      {{- fail (printf "doc2vec.sources: product %q must be lowercase [a-z0-9-]" .product) }}
+      {{- end }}
+      {{- if not (hasPrefix "https://" .url) }}
+      {{- fail (printf "doc2vec.sources[%s]: url must be https" .product) }}
+      {{- end }}
+      {{- if contains "${" (toYaml .) }}
+      {{- fail (printf "doc2vec.sources[%s]: ${...} placeholders are not allowed" .product) }}
+      {{- end }}
+      - type: website
+        product_name: {{ .product | quote }}
+        version: {{ .version | default "latest" | quote }}
+        url: {{ .url | quote }}
+        {{- with .sitemapUrl }}
+        sitemap_url: {{ . | quote }}
+        {{- end }}
+        max_size: {{ .maxSize | default 1048576 | int }}
+        database_config:
+          type: qdrant
+          params:
+            qdrant_url: {{ $d.qdrant.url | quote }}
+            qdrant_port: {{ $d.qdrant.port | int }}
+            collection_name: {{ $d.collection | quote }}
+            keyword_index: {{ $d.keywordIndex }}
+    {{- end }}
+{{- end }}

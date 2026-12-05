@@ -36,7 +36,13 @@ One image, `ghcr.io/teaglebuilt/kb`, runs every mode:
 | Mode | Command | Purpose |
 |---|---|---|
 | `kb-mcp-read` | `python -m kb.mcp` | Read MCP: `kb_search`, `kb_get_document` |
-| `kb-api` | `python -m kb.api` | FastAPI `/v1` + `/openapi.json`, and `kb-mcp-write` at `/mcp` |
+| `kb-mcp-write` | `python -m kb.mcp` | Read MCP: `kb_search`, `kb_get_document` |
+| `kb-api` | `python -m kb.api` | FastAPI `/v1` + `/openapi.json` |
+
+## Jobs
+
+| Mode | Command | Purpose |
+|---|---|---|
 | sync | `python -m kb sync` | LanceDB → Qdrant |
 
 - [docs/api.md](docs/api.md) - canonical HTTP contract, auth, configuration and the migration from the old names.

@@ -1,0 +1,50 @@
+{{- if .Values.agents.enabled }}
+{{- $w := .Values.mcp.write }}
+{{- if $w.createRemoteMCPServer }}
+---
+# kb-mcp-write: the write MCP mounted at /mcp on kb-api (application cluster).
+# Bind it ONLY from agents that may write; binding is the permission boundary.
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: {{ $w.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" $w.name "component" "mcp-write") | nindent 4 }}
+spec:
+  description: >-
+    Knowledge-tree write MCP (kb_store_document, kb_document_status -> Qdrant
+    collection knowledge). Hosted by kb-api. Server is owned by
+    teaglebuilt/knowledge.
+  protocol: STREAMABLE_HTTP
+  url: {{ $w.url | quote }}
+  timeout: {{ $w.timeout | quote }}
+  headersFrom:
+    - name: {{ $w.tokenHeader }}
+      valueFrom:
+        type: Secret
+        name: {{ $w.tokenSecret }}
+        key: {{ $w.tokenSecretKey }}
+{{- end }}
+{{- $d := .Values.mcp.docs }}
+{{- if $d.createRemoteMCPServer }}
+---
+# docs-mcp: doc2vec's MCP server over the `{{ .Values.doc2vec.collection }}`
+# collection. Read-only; runs next to Qdrant (doc2vec.enabled release).
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: {{ $d.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" $d.name "component" "mcp-docs") | nindent 4 }}
+spec:
+  description: >-
+    Vendor documentation search (query_documentation, get_chunks) over the
+    doc2vec-indexed Qdrant collection {{ .Values.doc2vec.collection }}. Pass
+    dbName={{ .Values.doc2vec.collection }} and the lowercase productName.
+  protocol: STREAMABLE_HTTP
+  url: {{ $d.url | quote }}
+  timeout: {{ $d.timeout | quote }}
+{{- end }}
+{{- end }}
