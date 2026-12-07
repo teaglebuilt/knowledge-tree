@@ -202,18 +202,19 @@
   },
   "active": "69ddc041a586ed06",
   "lastOpenFiles": [
-    "tree/infrastructure/kubernetes/ai/infrastructure/15-llm-data-pipeline.md",
-    "agent/apps/video2vec/video2vec/sources/__pycache__/youtube.cpython-313.pyc",
-    "agent/apps/video2vec/video2vec/sources/__pycache__/base.cpython-313.pyc",
-    "agent/apps/video2vec/video2vec/sources/__pycache__/__init__.cpython-313.pyc",
+    "agent/chart/templates/video2vec/service.yaml",
+    "agent/chart/templates/video2vec/network-policy.yaml",
+    "agent/chart/templates/video2vec/deployment.yaml",
+    "agent/chart/templates/video2vec",
+    "agent/chart/templates/subagents/video/agent-template.yaml",
+    "agent/chart/templates/subagents/video",
     "agent/apps/video2vec/video2vec/sources/youtube.py",
     "agent/apps/video2vec/video2vec/sources/base.py",
-    "agent/apps/video2vec/video2vec/sources/__pycache__",
     "agent/apps/video2vec/video2vec/sources/__init__.py",
-    "agent/apps/video2vec/video2vec/__pycache__/note.cpython-313.pyc",
-    "agent/apps/video2vec/video2vec/__pycache__/kb.cpython-313.pyc",
-    "agent/apps/video2vec/video2vec/__pycache__/config.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/note.py",
+    "agent/apps/video2vec/video2vec/kb.py",
     "agent/apps/video2vec/README.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/15-llm-data-pipeline.md",
     "agent/video2vec/README.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/30-ai-security-compliance.md",
     "agent/skills/query/SKILL.md",
@@ -237,7 +238,6 @@
     "Untitled.canvas",
     "tree/application/architecture/energy-power-architecture.md",
     "tree/application/architecture/fusion-energy-monitoring.md",
-    "tree/application/architecture/cms-architecture.md",
-    "tree/application/architecture/ai-ml-inference-architecture.md"
+    "tree/application/architecture/cms-architecture.md"
   ]
 }
