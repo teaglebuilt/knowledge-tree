@@ -243,7 +243,11 @@ def create_app(
 
     @app.post(
         "/v1/documents",
-        **_route("kb_store_document", responses={413: {"model": schemas.ErrorResponse}}),
+        # Explicit description: FastAPI defaults to http.HTTPStatus's phrase,
+        # which Python 3.13 renamed, so the spec would differ by interpreter.
+        **_route("kb_store_document", responses={
+            413: {"model": schemas.ErrorResponse, "description": "Content Too Large"},
+        }),
     )
     async def store_document(req: schemas.StoreDocumentRequest) -> schemas.StoreDocumentReceipt:
         return _receipt(await _call("kb_store_document", svc, req))
