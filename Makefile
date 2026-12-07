@@ -24,7 +24,9 @@ AGENT_CHART_DIR ?= agent/chart
 DOC2VEC_VERSION ?= 2.18.1
 DOC2VEC_REPO_URL ?= https://github.com/kagent-dev/doc2vec
 DOC2VEC_IMAGE ?= ghcr.io/teaglebuilt/doc2vec:$(DOC2VEC_VERSION)
-DOC2VEC_PLATFORMS ?= linux/amd64,linux/arm64
+# Cluster nodes are amd64. arm64 needs a native builder: esbuild segfaults
+# under QEMU emulation during the UI build.
+DOC2VEC_PLATFORMS ?= linux/amd64
 AGENT_RELEASE ?= knowledge-agent
 DOC2VEC_RELEASE ?= knowledge-agent-doc2vec
 GHCR_USER ?= teaglebuilt
