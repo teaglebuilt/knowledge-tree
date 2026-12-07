@@ -45,7 +45,11 @@
               "type": "string"
             },
             "transportType": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "stdio",
+                "http"
+              ]
             },
             "timeout": {
               "type": "string"
@@ -61,6 +65,13 @@
             },
             "args": {
               "type": "array"
+            },
+            "httpPath": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "resources": {
+              "type": "object"
             }
           },
           "additionalProperties": false

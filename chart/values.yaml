@@ -21,12 +21,25 @@ mcp:
   read:
     enabled: true
     name: kb-mcp-read
-    # kagent MCPServer CR apiVersion (stdio stdioTransport).
+    # kagent MCPServer CR apiVersion.
     apiVersion: kagent.dev/v1alpha1
-    transportType: stdio
+    # http: one server process for all sessions (kb.mcp --transport
+    # streamable-http). stdio starts a process, and loads the embedding
+    # model, per MCP session; concurrent sessions OOM the pod.
+    transportType: http
+    httpPath: /mcp
     timeout: 120s
     replicas: 1
     port: 3000
+    # One process with one loaded bge-small model (~550Mi steady). Overrides
+    # the shared `resources` below for this server only.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 768Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi
     # Explicit cmd so the CR does not rely solely on image ENTRYPOINT.
     cmd: python
     args:

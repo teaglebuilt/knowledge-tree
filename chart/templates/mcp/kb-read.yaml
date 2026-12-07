@@ -10,7 +10,15 @@ metadata:
     app.kubernetes.io/component: mcp-read
 spec:
   transportType: {{ .Values.mcp.read.transportType }}
+  {{- if eq .Values.mcp.read.transportType "http" }}
+  # One long-lived server process. stdio makes the gateway start a new Python
+  # process (and load the embedding model, ~530Mi) for every MCP session.
+  httpTransport:
+    targetPort: {{ .Values.mcp.read.port }}
+    path: {{ .Values.mcp.read.httpPath }}
+  {{- else }}
   stdioTransport: {}
+  {{- end }}
   timeout: {{ .Values.mcp.read.timeout | quote }}
   deployment:
     image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -25,6 +33,11 @@ spec:
     args:
       {{- toYaml .Values.mcp.read.args | nindent 6 }}
     env:
+      {{- if eq .Values.mcp.read.transportType "http" }}
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: {{ .Values.mcp.read.port | quote }}
+      {{- end }}
       QDRANT_NETWORK: {{ .Values.qdrant.network | quote }}
       QDRANT_INTERNAL_URL: {{ .Values.qdrant.internalUrl | quote }}
       QDRANT_EXTERNAL_URL: {{ .Values.qdrant.externalUrl | quote }}
@@ -69,7 +82,7 @@ spec:
         emptyDir: {}
       {{- end }}
     resources:
-      {{- toYaml .Values.resources | nindent 6 }}
+      {{- toYaml (.Values.mcp.read.resources | default .Values.resources) | nindent 6 }}
     podSecurityContext:
       {{- toYaml .Values.podSecurityContext | nindent 6 }}
     securityContext:
