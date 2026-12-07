@@ -22,7 +22,7 @@ jobs:
       - name: Unit, contract-snapshot and chart-render tests
         run: uv sync --frozen && uv run pytest -q tests
       - name: video2vec tests
-        working-directory: agent/video2vec
+        working-directory: agent/apps/video2vec
         run: uv run --no-project --with-requirements requirements.txt --with pytest python -m pytest -q tests
       - name: Helm lint (both cluster overlays, both charts)
         run: |
@@ -47,7 +47,7 @@ jobs:
           cache-to: type=gha,mode=max
       - uses: docker/build-push-action@v6
         with:
-          context: agent/video2vec
+          context: agent/apps/video2vec
           push: false
           tags: ghcr.io/teaglebuilt/video2vec:ci
           cache-from: type=gha,scope=video2vec

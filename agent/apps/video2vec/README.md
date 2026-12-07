@@ -106,4 +106,4 @@ make video2vec-push       # amd64, to GHCR
 ```
 
 Deployed by the knowledge-agent chart (`video2vec.enabled`) in the application
-release, next to kb-api. See `../README.md`.
+release, next to kb-api. See `../../README.md`.

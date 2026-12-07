@@ -6,7 +6,7 @@ vendor documentation from, and video2vec, which stores video transcripts. This f
 - an **Agent Plugins package** (`plugin.json` + `skills/`) that kagent clones
   at a pinned commit and loads into the knowledge-agent, and
 - the **`knowledge-agent` Helm chart** (`chart/`) that deploys the agents,
-  doc2vec and video2vec (source in [`video2vec/`](video2vec/README.md)).
+  doc2vec and video2vec (source in [`apps/video2vec/`](apps/video2vec/README.md)).
 
 The knowledge-tree chart (`../chart`) still owns kb-mcp-read, kb-api and
 `kb sync`. This chart only references them.
@@ -83,7 +83,7 @@ flowchart LR
 video2vec renders the note in code, so the transcript never passes through a
 model. Notes land at `tree/video/<source>/<video_id>.md` with
 `source_type: video`. Each platform is a source; see
-[video2vec](video2vec/README.md#adding-a-source) to add one.
+[video2vec](apps/video2vec/README.md#adding-a-source) to add one.
 
 ## Deploy
 
@@ -107,7 +107,7 @@ Prerequisites on the application cluster, in the chart namespace:
   kb-api's `api.writePolicy.pathPrefixes` must include `tree/video/`
   (knowledge-tree chart 4.2.0+).
 - Optional `video2vec-proxy` Secret. Without it YouTube blocks captions from
-  the cluster; see [video2vec](video2vec/README.md#youtube).
+  the cluster; see [video2vec](apps/video2vec/README.md#youtube).
 - The video2vec image: `make video2vec-push`.
 - The controller image `ghcr.io/teaglebuilt/doc2vec:<version>`. Upstream only
   publishes the MCP image, so build the controller from the pinned upstream
