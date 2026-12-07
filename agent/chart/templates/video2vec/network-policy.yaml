@@ -1,0 +1,47 @@
+{{- if and .Values.video2vec.enabled .Values.video2vec.networkPolicy.enabled }}
+---
+# video2vec builds every fetch URL from a parsed video id, never from caller
+# input, so its egress stays narrow: DNS, kb-api, and the public internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: video2vec
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "video2vec" "component" "api") | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "knowledge-agent.video2vecSelector" . | nindent 6 }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: kb-api
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+{{- end }}

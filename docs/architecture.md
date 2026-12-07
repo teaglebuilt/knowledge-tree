@@ -166,7 +166,7 @@ Writes and reads are separate by construction:
 - The knowledge-scout agent's egress does not include `kb-api`.
 
 Ownership is unchanged. `kb sync` owns `tree/` and prunes by `source_type=tree`;
-`kb-api` writers own disjoint prefixes (n8n `tree/youtube/`, agents `tree/docs/`);
+`kb-api` writers own disjoint prefixes (video2vec `tree/video/`, agents `tree/docs/`);
 `tree`, `memory` and `chatgpt*` source types are reserved and cannot be claimed
 through the API. The private ChatGPT collection is separate from `knowledge`.
 See [`write-plane.md`](write-plane.md) and [`read-plane.md`](read-plane.md).

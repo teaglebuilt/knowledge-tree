@@ -104,7 +104,7 @@ None of these are done yet.
    `metadata_field: payload`, a `source` key makes
    `metadata.get('source')` resolve and gives OpenWebUI a real citation label
    instead of the knowledge-base name. Cheapest available citation fix.
-2. **Keep `KB_API_WRITE_PATH_PREFIXES` narrow (chart: `api.writePolicy.pathPrefixes`, `tree/youtube/,tree/docs/`).** `kb sync` never
+2. **Keep `KB_API_WRITE_PATH_PREFIXES` narrow (chart: `api.writePolicy.pathPrefixes`, `tree/video/,tree/docs/,tree/agent/`).** `kb sync` never
    writes `doc_hash`, while `kb-api` dedups on it — so a path already owned by
    the tree sync looks new to the write plane, which re-embeds it and then
    `delete_path`s the tree's own points. The code default `tree/` does not

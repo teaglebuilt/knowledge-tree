@@ -1,0 +1,25 @@
+{{- $v := .Values.video2vec }}
+{{- if or $v.enabled (and .Values.agents.enabled $v.meshStub) }}
+---
+# Rendered by both releases. Where video2vec is disabled it selects no local
+# pods, and Cilium ClusterMesh routes it to the cluster that runs video2vec.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "video2vec" "component" "api") | nindent 4 }}
+  {{- with $v.serviceAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "knowledge-agent.video2vecSelector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $v.port }}
+      targetPort: {{ $v.port }}
+{{- end }}

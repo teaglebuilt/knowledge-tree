@@ -32,6 +32,13 @@ mcp:
     name: docs-mcp
     url: http://docs-mcp.ai.svc.cluster.local:3001/mcp
     timeout: 60s
+  # video2vec's MCP server (get_timed_transcript, get_video_info,
+  # get_transcript_markdown, ingest_video). ingest_video WRITES, through kb-api.
+  video:
+    createRemoteMCPServer: true
+    name: video2vec
+    url: http://video2vec.ai.svc.cluster.local:3000/mcp
+    timeout: 360s
   # Shared external servers, referenced only.
   context7: context7
   firecrawl: firecrawl
@@ -49,6 +56,7 @@ knowledgeAgent:
     - http://docs-mcp.ai.svc.cluster.local:3001
     - http://firecrawl-mcp.automation.svc.cluster.local:3000
     - https://mcp.context7.com
+    - http://video2vec.ai.svc.cluster.local:3000
     - http://vllm-selfhosted.ai.svc.cluster.local:8000
 
 documentationAgent:
@@ -78,6 +86,21 @@ knowledgeScoutAgent:
     - http://docs-mcp.ai.svc.cluster.local:3001
     - http://firecrawl-mcp.automation.svc.cluster.local:3000
     - https://mcp.context7.com
+    - http://vllm-selfhosted.ai.svc.cluster.local:8000
+
+# Video subagent: stores video transcripts through video2vec's ingest_video.
+# Same rendering rule as documentationAgent.
+videoAgent:
+  enabled: true
+  name: video-agent
+  templateName: video
+  structuredOutput: true
+  # Per run; a large backlog belongs in the n8n workflow, not an agent turn.
+  maxVideos: 10
+  # No kb-api origin: video2vec writes, not the agent.
+  egressOrigins:
+    - http://video2vec.ai.svc.cluster.local:3000
+    - http://firecrawl-mcp.automation.svc.cluster.local:3000
     - http://vllm-selfhosted.ai.svc.cluster.local:8000
 
 doc2vec:
@@ -178,5 +201,59 @@ doc2vec:
 
   # CiliumNetworkPolicies: the browser may reach only the public internet on
   # 80/443 (no cluster, no RFC1918), and only the controller may reach the browser.
+  networkPolicy:
+    enabled: true
+
+# video2vec: video transcripts -> the `knowledge` collection, through kb-api.
+# Each platform is a source (youtube today). Runs next to kb-api, like doc2vec.
+video2vec:
+  enabled: false
+  name: video2vec
+  # Where a bare video id comes from; URLs pick their own source.
+  defaultSource: youtube
+  languages: en
+  metadata: true
+  headingIntervalSeconds: 240
+
+  kbApi:
+    url: http://kb-api.ai.svc.cluster.local:3000
+    # Notes land at <pathPrefix><source>/<video_id>.md. Must sit inside
+    # kb-api's api.writePolicy.pathPrefixes (knowledge-tree chart).
+    pathPrefix: tree/video/
+    timeoutSeconds: 300
+    tokenSecret: kb-api-write-token
+    tokenSecretKey: KB_API_WRITE_TOKEN
+
+  # Optional Secret, mounted with envFrom. YouTube blocks datacenter IPs, so
+  # without a proxy captions return {"error":"blocked"}. Keys:
+  # WEBSHARE_PROXY_USERNAME + WEBSHARE_PROXY_PASSWORD (preferred: rotating), or
+  # YT_HTTP_PROXY / YT_HTTPS_PROXY.
+  proxySecret: video2vec-proxy
+
+  image:
+    repository: ghcr.io/teaglebuilt/video2vec
+    tag: "0.3.0"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: ghcr-secret
+  port: 3000
+  replicas: 1
+  # Global so mlops agents and n8n reach it through Cilium ClusterMesh. The
+  # agents release renders the same Service with no pods behind it (a mesh
+  # stub) unless meshStub is false.
+  meshStub: true
+  serviceAnnotations:
+    service.cilium.io/global: "true"
+    service.cilium.io/shared: "true"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+  # Egress: DNS, kb-api, and the public internet on 80/443 only. A proxy
+  # inside the cluster or on RFC1918 would need an extra rule.
   networkPolicy:
     enabled: true

@@ -105,7 +105,7 @@ Qdrant, so retrieval through the MCP read plane is unaffected. `kb ingest`'s
 prune step only compares the local tree against LanceDB, so it will not delete
 them either — the two writers coexist as long as they own disjoint paths.
 `KB_API_WRITE_PATH_PREFIXES` (code default `tree/`; chart default
-`tree/youtube/,tree/docs/`) bounds what the write plane may own; keep it narrow so
+`tree/video/,tree/docs/,tree/agent/`) bounds what the write plane may own; keep it narrow so
 that is enforced rather than conventional.
 
 ## Deploy

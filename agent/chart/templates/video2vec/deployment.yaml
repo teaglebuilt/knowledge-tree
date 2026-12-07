@@ -1,0 +1,89 @@
+{{- if .Values.video2vec.enabled }}
+{{- $v := .Values.video2vec }}
+---
+# video2vec: renders a video's transcript as a note and stores it via kb-api.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "video2vec" "component" "api") | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  selector:
+    matchLabels:
+      {{- include "knowledge-agent.video2vecSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "knowledge-agent.labels" (dict "name" "video2vec" "component" "api") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with $v.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: video2vec
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $v.port }}
+          env:
+            - name: VIDEO2VEC_DEFAULT_SOURCE
+              value: {{ $v.defaultSource | quote }}
+            - name: VIDEO2VEC_LANGUAGES
+              value: {{ $v.languages | quote }}
+            - name: VIDEO2VEC_METADATA
+              value: {{ $v.metadata | quote }}
+            - name: VIDEO2VEC_HEADING_INTERVAL_SECONDS
+              value: {{ $v.headingIntervalSeconds | quote }}
+            - name: KB_API_URL
+              value: {{ $v.kbApi.url | quote }}
+            - name: KB_API_PATH_PREFIX
+              value: {{ $v.kbApi.pathPrefix | quote }}
+            - name: KB_API_TIMEOUT_SECONDS
+              value: {{ $v.kbApi.timeoutSeconds | quote }}
+            - name: KB_API_WRITE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $v.kbApi.tokenSecret }}
+                  key: {{ $v.kbApi.tokenSecretKey }}
+          {{- with $v.proxySecret }}
+          envFrom:
+            - secretRef:
+                name: {{ . }}
+                optional: true
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/app
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: home
+          emptyDir: {}
+{{- end }}

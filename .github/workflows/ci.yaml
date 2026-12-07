@@ -21,12 +21,15 @@ jobs:
         run: uv lock --check
       - name: Unit, contract-snapshot and chart-render tests
         run: uv sync --frozen && uv run pytest -q tests
+      - name: video2vec tests
+        working-directory: agent/video2vec
+        run: uv run --no-project --with-requirements requirements.txt --with pytest python -m pytest -q tests
       - name: Helm lint (both cluster overlays, both charts)
         run: |
           helm lint chart
           helm lint chart --set api.enabled=true --set mcp.read.enabled=false
           helm lint agent/chart
-          helm lint agent/chart --set agents.enabled=false --set doc2vec.enabled=true
+          helm lint agent/chart --set agents.enabled=false --set doc2vec.enabled=true --set video2vec.enabled=true
 
   image:
     needs: test
@@ -42,3 +45,10 @@ jobs:
           tags: ghcr.io/teaglebuilt/kb:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: docker/build-push-action@v6
+        with:
+          context: agent/video2vec
+          push: false
+          tags: ghcr.io/teaglebuilt/video2vec:ci
+          cache-from: type=gha,scope=video2vec
+          cache-to: type=gha,mode=max,scope=video2vec

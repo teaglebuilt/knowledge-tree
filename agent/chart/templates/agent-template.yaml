@@ -12,7 +12,7 @@ spec:
   description: >-
     Knowledge agent. Answers questions from the knowledge tree and the indexed
     vendor documentation, stores new notes, and delegates documentation
-    indexing and gap scouting to its subagents.
+    indexing, gap scouting and video ingestion to its subagents.
   modelConfig:
     name: {{ .Values.agents.modelConfig }}
   promptTemplate:
@@ -47,6 +47,10 @@ spec:
       the `documentation` subagent and relay its result.
     - **"What are we missing / what should we add"** → delegate to the
       `knowledge-scout` subagent.
+    - **A video to save** (YouTube today) → delegate to the `video` subagent
+      with the URLs. It stores full transcripts under
+      `{{ .Values.video2vec.kbApi.pathPrefix }}<source>/`; never use
+      `kb_store_document` for a video. Read one back with `kb_get_document`.
 
     ## Documentation searches
     Always pass `dbName: "{{ .Values.doc2vec.collection }}"` and the lowercase
@@ -110,4 +114,12 @@ spec:
           add. Use when asked what is missing or what to research next.
         templateRef:
           name: {{ .Values.knowledgeScoutAgent.templateName }}
+    - subAgent:
+        name: video
+        description: >-
+          Stores videos' full transcripts (YouTube today) in the knowledge base
+          and returns a receipt per video. Use for any request to save, ingest
+          or index a video.
+        templateRef:
+          name: {{ .Values.videoAgent.templateName }}
 {{- end }}

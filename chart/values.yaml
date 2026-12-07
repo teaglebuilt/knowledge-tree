@@ -55,9 +55,9 @@ api:
   port: 3000
   writePolicy:
     # Comma-separated path prefixes HTTP writers may own. Must stay DISJOINT
-    # from paths `kb sync` owns: n8n YouTube writes tree/youtube/, agents
+    # from paths `kb sync` owns: video2vec writes tree/video/<source>/, agents
     # write tree/docs/ (legacy documentation agent) and tree/agent/.
-    pathPrefixes: "tree/youtube/,tree/docs/,tree/agent/"
+    pathPrefixes: "tree/video/,tree/docs/,tree/agent/"
   # Agent-facing write MCP (/mcp on the same Service): kb_store_document +
   # kb_document_status. Narrower than HTTP: own prefix, closed source types,
   # size cap, mandatory source_url.
