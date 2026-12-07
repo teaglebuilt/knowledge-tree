@@ -1,12 +1,12 @@
 # Knowledge Agent
 
-The kagent agents for the knowledge tree, and the doc2vec indexer they read
-vendor documentation from. This folder is two things:
+The kagent agents for the knowledge tree, the doc2vec indexer they read
+vendor documentation from, and video2vec, which stores video transcripts. This folder is two things:
 
 - an **Agent Plugins package** (`plugin.json` + `skills/`) that kagent clones
   at a pinned commit and loads into the knowledge-agent, and
-- the **`knowledge-agent` Helm chart** (`chart/`) that deploys the agents and
-  doc2vec.
+- the **`knowledge-agent` Helm chart** (`chart/`) that deploys the agents,
+  doc2vec and video2vec (source in [`video2vec/`](video2vec/README.md)).
 
 The knowledge-tree chart (`../chart`) still owns kb-mcp-read, kb-api and
 `kb sync`. This chart only references them.
@@ -18,9 +18,11 @@ The knowledge-tree chart (`../chart`) still owns kb-mcp-read, kb-api and
 | `knowledge-agent` | Orchestrator. Answers questions from both stores, stores sourced articles, delegates the rest. Loads the skills below. | `tree/agent/` via kb-mcp-write |
 | `documentation` (subagent) | Finds a product's official docs, checks whether doc2vec indexes them, returns a doc2vec source entry. | No |
 | `knowledge-scout` (subagent) | Finds gaps in the tree and proposes new, sourced content. | No |
+| `video` (subagent) | Resolves the videos a request means and stores their full transcripts via video2vec's `ingest_video`. YouTube today. | `tree/video/<source>/`, written by video2vec, not the agent |
 
-Both subagents are also deployable as standalone Agents
-(`documentationAgent.enabled`, `knowledgeScoutAgent.enabled`).
+Every subagent is also deployable as a standalone Agent
+(`documentationAgent.enabled`, `knowledgeScoutAgent.enabled`,
+`videoAgent.enabled`).
 
 ## Skills
 
@@ -65,6 +67,24 @@ cannot change what doc2vec crawls on its own: the controller API has no
 authentication and its configs expand `${ENV}` values, so it is never exposed
 to an agent.
 
+## How videos get stored
+
+```mermaid
+flowchart LR
+  U[user] --> KA[knowledge-agent]
+  KA -- video --> VA[video subagent]
+  N8N[n8n workflow] -- POST /ingest --> V2V
+  VA -- ingest_video --> V2V[video2vec]
+  V2V -- captions + metadata --> SRC[(YouTube)]
+  V2V -- POST /v1/documents --> API[kb-api]
+  API -- embed + upsert --> Q[(Qdrant knowledge)]
+```
+
+video2vec renders the note in code, so the transcript never passes through a
+model. Notes land at `tree/video/<source>/<video_id>.md` with
+`source_type: video`. Each platform is a source; see
+[video2vec](video2vec/README.md#adding-a-source) to add one.
+
 ## Deploy
 
 Two releases, like the knowledge-tree chart:
@@ -72,7 +92,10 @@ Two releases, like the knowledge-tree chart:
 | Cluster | Values |
 |---|---|
 | mlops (kagent) | `agents.enabled: true`, `doc2vec.enabled: false` |
-| application (Qdrant, kb-api) | `agents.enabled: false`, `doc2vec.enabled: true` |
+| application (Qdrant, kb-api) | `agents.enabled: false`, `doc2vec.enabled: true`, `video2vec.enabled: true` |
+
+The mlops release renders a `video2vec` Service with no pods behind it, which
+Cilium ClusterMesh routes to application (`video2vec.meshStub`).
 
 Prerequisites on the application cluster, in the chart namespace:
 
@@ -80,6 +103,12 @@ Prerequisites on the application cluster, in the chart namespace:
   for the controller's run history (add them next to kagent's in homelab
   `data/apps/postgres`).
 - `doc2vec-browser` Secret, key `TOKEN` — shared by browserless and the controller.
+- `kb-api-write-token` Secret (same token as kb-api), for video2vec's writes.
+  kb-api's `api.writePolicy.pathPrefixes` must include `tree/video/`
+  (knowledge-tree chart 4.2.0+).
+- Optional `video2vec-proxy` Secret. Without it YouTube blocks captions from
+  the cluster; see [video2vec](video2vec/README.md#youtube).
+- The video2vec image: `make video2vec-push`.
 - The controller image `ghcr.io/teaglebuilt/doc2vec:<version>`. Upstream only
   publishes the MCP image, so build the controller from the pinned upstream
   tag: `make doc2vec-build` (local, this machine's arch) or
@@ -100,5 +129,6 @@ prompt, which summarizes the same procedures.
 helm lint agent/chart
 helm template knowledge-agent agent/chart                                   # mlops
 helm template knowledge-agent agent/chart \
-  --set agents.enabled=false --set doc2vec.enabled=true                     # application
+  --set agents.enabled=false --set doc2vec.enabled=true \
+  --set video2vec.enabled=true                                              # application
 ```

@@ -101,3 +101,9 @@ capabilities:
   drop:
     - ALL
 {{- end -}}
+
+{{/* video2vec selector labels. */}}
+{{- define "knowledge-agent.video2vecSelector" -}}
+app.kubernetes.io/name: video2vec
+app.kubernetes.io/component: api
+{{- end -}}

@@ -29,6 +29,11 @@ DOC2VEC_IMAGE ?= ghcr.io/teaglebuilt/doc2vec:$(DOC2VEC_VERSION)
 DOC2VEC_PLATFORMS ?= linux/amd64
 AGENT_RELEASE ?= knowledge-agent
 DOC2VEC_RELEASE ?= knowledge-agent-doc2vec
+# video2vec image, built from agent/video2vec. Keep in step with
+# agent/chart video2vec.image.tag and video2vec/__init__.py.
+VIDEO2VEC_DIR ?= agent/video2vec
+VIDEO2VEC_VERSION ?= 0.3.0
+VIDEO2VEC_IMAGE ?= ghcr.io/teaglebuilt/video2vec:$(VIDEO2VEC_VERSION)
 GHCR_USER ?= teaglebuilt
 OCI_REGISTRY ?= oci://ghcr.io/teaglebuilt/charts
 DOCKER_BUILDKIT ?= 1
@@ -38,6 +43,7 @@ BUILDKIT_PROGRESS ?= plain
 .PHONY: help install extract ingest reindex index query sync mcp golden clean \
         docker-build docker-login docker-push helm-deploy push-chart translate-scan \
         api helm-deploy-api helm-deploy-agent helm-deploy-doc2vec push-agent-chart doc2vec-build doc2vec-push \
+        video2vec-test video2vec-build video2vec-push \
         import-chatgpt test openapi \
         mcp-retrieval ingest-api helm-deploy-ingest \
         secrets-status secrets-encrypt secrets-decrypt secrets-check secrets-config secrets-hooks
@@ -156,13 +162,14 @@ helm-deploy-agent: ## Install/upgrade the knowledge-agent chart on mlops (kagent
 	[ -n "$$PREV" ] && kubectx "$$PREV" >/dev/null; \
 	exit $$rc
 
-helm-deploy-doc2vec: ## Install/upgrade the knowledge-agent chart's doc2vec on the cluster holding Qdrant
+helm-deploy-doc2vec: ## Install/upgrade the knowledge-agent chart's doc2vec and video2vec on the cluster holding Qdrant
 	@command -v kubectx >/dev/null || { echo "kubectx required (brew install kubectx)"; exit 1; }
 	@PREV=$$(kubectl config current-context 2>/dev/null); \
 	kubectx $(API_CONTEXT) || exit 1; \
 	helm upgrade --install $(DOC2VEC_RELEASE) $(AGENT_CHART_DIR) -n ai \
 		--set agents.enabled=false \
-		--set doc2vec.enabled=true; \
+		--set doc2vec.enabled=true \
+		--set video2vec.enabled=true; \
 	rc=$$?; \
 	[ -n "$$PREV" ] && kubectx "$$PREV" >/dev/null; \
 	exit $$rc
@@ -182,6 +189,17 @@ doc2vec-push: docker-login ## Build the doc2vec controller image for DOC2VEC_PLA
 	docker buildx build --target runtime --platform $(DOC2VEC_PLATFORMS) \
 		-t $(DOC2VEC_IMAGE) --push "$$src"; \
 	echo "pushed $(DOC2VEC_IMAGE)"
+
+video2vec-test: ## Run the video2vec unit tests
+	cd $(VIDEO2VEC_DIR) && uv run --no-project --with-requirements requirements.txt --with pytest python -m pytest -q tests
+
+video2vec-build: ## Build the video2vec image for this machine's arch (loads into local docker)
+	DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) BUILDKIT_PROGRESS=$(BUILDKIT_PROGRESS) \
+		docker build -t $(VIDEO2VEC_IMAGE) $(VIDEO2VEC_DIR)
+
+video2vec-push: docker-login ## Build the video2vec image for DOC2VEC_PLATFORMS and push it to GHCR
+	docker buildx build --platform $(DOC2VEC_PLATFORMS) -t $(VIDEO2VEC_IMAGE) --push $(VIDEO2VEC_DIR)
+	@echo "pushed $(VIDEO2VEC_IMAGE)"
 
 helm-deploy-ingest: ## (deprecated) use `make helm-deploy-api`; installs the NEW release beside the old one
 	@echo "make helm-deploy-ingest is deprecated; running make helm-deploy-api (release $(API_RELEASE))." >&2

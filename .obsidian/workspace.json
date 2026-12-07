@@ -27,12 +27,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "tree/infrastructure/kubernetes/ai/infrastructure/30-ai-security-compliance.md",
+                "file": "tree/infrastructure/kubernetes/ai/agent-runtime/10-agent-state-management-patterns.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "30-ai-security-compliance"
+              "title": "10-agent-state-management-patterns"
             }
           }
         ],
@@ -202,20 +202,23 @@
   },
   "active": "69ddc041a586ed06",
   "lastOpenFiles": [
-    "chart/templates/mcp/kb-write.yaml",
-    "agent/chart/templates/subagents/kb-scout/egress-policies.yaml",
-    "agent/chart/templates/subagents/kb-scout/agent.yaml",
-    "tests/__pycache__/test_agent_chart_render.cpython-313-pytest-9.2.0.pyc",
-    "tests/test_agent_chart_render.py",
-    "agent/skills/collect/SKILL.md",
-    "agent/skills/collect/SKILL.md.tmp.21192.34add1bfe111",
-    "agent/skills/insert/SKILL.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/15-llm-data-pipeline.md",
+    "agent/apps/video2vec/video2vec/sources/__pycache__/youtube.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/sources/__pycache__/base.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/sources/__pycache__/__init__.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/sources/youtube.py",
+    "agent/apps/video2vec/video2vec/sources/base.py",
+    "agent/apps/video2vec/video2vec/sources/__pycache__",
+    "agent/apps/video2vec/video2vec/sources/__init__.py",
+    "agent/apps/video2vec/video2vec/__pycache__/note.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/__pycache__/kb.cpython-313.pyc",
+    "agent/apps/video2vec/video2vec/__pycache__/config.cpython-313.pyc",
+    "agent/apps/video2vec/README.md",
+    "agent/video2vec/README.md",
+    "tree/infrastructure/kubernetes/ai/infrastructure/30-ai-security-compliance.md",
     "agent/skills/query/SKILL.md",
-    "agent/chart/templates/doc2vec/network-policies.yaml",
-    "agent/chart/templates/doc2vec/mcp.yaml",
-    "agent/chart/templates/doc2vec/browser.yaml",
-    "agent/chart/templates/doc2vec/controller.yaml",
-    "agent/chart/templates/doc2vec/configmap.yaml",
+    "agent/skills/insert/SKILL.md",
+    "agent/skills/collect/SKILL.md",
     "agent/README.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/18-llm-serving-architecture.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/22-llm-privacy-security.md",
@@ -235,9 +238,6 @@
     "tree/application/architecture/energy-power-architecture.md",
     "tree/application/architecture/fusion-energy-monitoring.md",
     "tree/application/architecture/cms-architecture.md",
-    "tree/application/architecture/ai-ml-inference-architecture.md",
-    "docs/stories/import-memory.md",
-    "docs/stories/memory.md",
-    "docs/stories/knowledge-tree-chatgpt-memory-plan.md"
+    "tree/application/architecture/ai-ml-inference-architecture.md"
   ]
 }

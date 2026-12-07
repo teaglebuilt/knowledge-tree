@@ -86,6 +86,41 @@ def test_mlops_renders_read_mcp_only():
     assert "Deployment" not in kinds  # kb-api lives on application
 
 
+def _read_mcp(args: list[str]) -> dict:
+    return next(d for d in _docs(args) if d["kind"] == "MCPServer")
+
+
+def test_read_mcp_serves_http_from_one_process():
+    """stdio starts a process (and loads the embedding model) per MCP session,
+    which OOM-killed kb-mcp-read under concurrent sessions."""
+    spec = _read_mcp(OVERLAYS["mlops"])["spec"]
+    assert spec["transportType"] == "http"
+    assert "stdioTransport" not in spec
+    assert spec["httpTransport"] == {"targetPort": 3000, "path": "/mcp"}
+    env = spec["deployment"]["env"]
+    assert env["MCP_TRANSPORT"] == "streamable-http"
+    assert env["MCP_PORT"] == str(spec["deployment"]["port"])
+    assert spec["deployment"]["resources"]["requests"]["memory"] == "768Mi"
+
+
+def test_read_mcp_url_unchanged():
+    docs = _docs(OVERLAYS["mlops"])
+    remote = next(d for d in docs if d["kind"] == "RemoteMCPServer")
+    assert remote["spec"]["url"] == "http://kb-mcp-read.ai.svc.cluster.local:3000/mcp"
+
+
+def test_read_mcp_stdio_still_renders():
+    spec = _read_mcp(["--set", "mcp.read.transportType=stdio"])["spec"]
+    assert spec["stdioTransport"] == {}
+    assert "httpTransport" not in spec
+    assert "MCP_TRANSPORT" not in spec["deployment"]["env"]
+
+
+def test_read_mcp_rejects_unknown_transport():
+    out = _helm_template(["--set", "mcp.read.transportType=sse"])
+    assert out.returncode != 0
+
+
 def test_application_renders_api_only():
     docs = _docs(OVERLAYS["application"])
     assert sorted((d["kind"], d["metadata"]["name"]) for d in docs) == [

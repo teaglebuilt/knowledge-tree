@@ -1,6 +1,7 @@
 """The knowledge-agent chart (agent/chart) must render for both clusters.
 
-mlops runs the kagent agents; application runs doc2vec next to Qdrant. A
+mlops runs the kagent agents; application runs doc2vec and video2vec next to
+Qdrant and kb-api. A
 template that dereferences a missing values key only fails in GitOps sync, so
 render both here.
 """
@@ -17,7 +18,8 @@ CHART = Path(__file__).resolve().parent.parent / "agent" / "chart"
 
 OVERLAYS = {
     "mlops": [],
-    "application": ["--set", "agents.enabled=false", "--set", "doc2vec.enabled=true"],
+    "application": ["--set", "agents.enabled=false", "--set", "doc2vec.enabled=true",
+                    "--set", "video2vec.enabled=true"],
 }
 
 pytestmark = pytest.mark.skipif(shutil.which("helm") is None, reason="helm not installed")
@@ -49,21 +51,42 @@ def test_renders_with_unique_named_objects(overlay):
 
 def test_mlops_renders_agents_and_no_workloads():
     docs = _docs(OVERLAYS["mlops"])
-    assert set(_by(docs, "AgentTemplate")) == {"knowledge-agent", "documentation", "knowledge-scout"}
-    assert set(_by(docs, "Agent")) == {"knowledge-agent", "documentation-agent", "knowledge-scout-agent"}
+    assert set(_by(docs, "AgentTemplate")) == {"knowledge-agent", "documentation", "knowledge-scout", "video"}
+    assert set(_by(docs, "Agent")) == {"knowledge-agent", "documentation-agent", "knowledge-scout-agent",
+                                       "video-agent"}
     assert set(_by(docs, "EgressPolicy")) == set(_by(docs, "Agent"))
-    assert set(_by(docs, "RemoteMCPServer")) == {"kb-mcp-write", "docs-mcp"}
-    assert not {"Deployment", "Service", "ConfigMap"} & {d["kind"] for d in docs}
+    assert set(_by(docs, "RemoteMCPServer")) == {"kb-mcp-write", "docs-mcp", "video2vec"}
+    assert not {"Deployment", "ConfigMap"} & {d["kind"] for d in docs}
+    # The only Service is video2vec's ClusterMesh stub: no pods behind it here.
+    assert set(_by(docs, "Service")) == {"video2vec"}
 
 
-def test_knowledge_agent_binds_both_subagents():
+def test_video2vec_mesh_stub_matches_the_real_service():
+    stub = _by(_docs(OVERLAYS["mlops"]), "Service")["video2vec"]
+    real = _by(_docs(OVERLAYS["application"]), "Service")["video2vec"]
+    assert stub["spec"] == real["spec"]
+    assert stub["metadata"]["annotations"]["service.cilium.io/global"] == "true"
+
+
+def test_knowledge_agent_binds_every_subagent():
     template = _by(_docs(OVERLAYS["mlops"]), "AgentTemplate")["knowledge-agent"]
     refs = {t["subAgent"]["templateRef"]["name"] for t in template["spec"]["tools"] if "subAgent" in t}
-    assert refs == {"documentation", "knowledge-scout"}
+    assert refs == {"documentation", "knowledge-scout", "video"}
+
+
+def test_only_the_video_agent_binds_ingest_video():
+    templates = _by(_docs(OVERLAYS["mlops"]), "AgentTemplate")
+    binders = {
+        name for name, t in templates.items()
+        for tool in t["spec"]["tools"]
+        if tool.get("mcp", {}).get("server", {}).get("name") == "video2vec"
+        and "ingest_video" in tool["mcp"].get("tools", [])
+    }
+    assert binders == {"video"}
 
 
 def test_plugin_attaches_only_with_a_pinned_commit():
-    unpinned = _by(_docs(OVERLAYS["mlops"]), "AgentTemplate")["knowledge-agent"]
+    unpinned = _by(_docs(["--set-string", "agents.plugin.commit="]), "AgentTemplate")["knowledge-agent"]
     assert "plugins" not in unpinned["spec"]
     sha = "0" * 40
     pinned = _by(_docs(["--set-string", f"agents.plugin.commit={sha}"]), "AgentTemplate")["knowledge-agent"]
@@ -77,15 +100,17 @@ def test_plugin_attaches_only_with_a_pinned_commit():
 
 def test_subagents_are_rendered_for_the_orchestrator_even_when_not_standalone():
     docs = _docs(["--set", "documentationAgent.enabled=false",
-                  "--set", "knowledgeScoutAgent.enabled=false"])
-    assert set(_by(docs, "AgentTemplate")) == {"knowledge-agent", "documentation", "knowledge-scout"}
+                  "--set", "knowledgeScoutAgent.enabled=false",
+                  "--set", "videoAgent.enabled=false"])
+    assert set(_by(docs, "AgentTemplate")) == {"knowledge-agent", "documentation", "knowledge-scout", "video"}
     assert set(_by(docs, "Agent")) == {"knowledge-agent"}
 
 
-def test_application_renders_doc2vec_only():
+def test_application_renders_doc2vec_and_video2vec_only():
     docs = _docs(OVERLAYS["application"])
-    assert set(_by(docs, "Deployment")) == {"doc2vec-controller", "doc2vec-browser", "docs-mcp"}
-    assert set(_by(docs, "Service")) == {"doc2vec-controller", "doc2vec-browser", "docs-mcp"}
+    workloads = {"doc2vec-controller", "doc2vec-browser", "docs-mcp", "video2vec"}
+    assert set(_by(docs, "Deployment")) == workloads
+    assert set(_by(docs, "Service")) == workloads
     assert not {"AgentTemplate", "Agent", "RemoteMCPServer"} & {d["kind"] for d in docs}
     svc = _by(docs, "Service")["docs-mcp"]
     assert svc["metadata"]["annotations"]["service.cilium.io/global"] == "true"
@@ -133,3 +158,14 @@ def test_browser_egress_excludes_private_ranges():
     assert {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"} <= excepts
     ports = {p["port"] for p in rule["toPorts"][0]["ports"]}
     assert ports == {"80", "443"}
+
+
+def test_video2vec_writes_through_kb_api_under_its_own_prefix():
+    docs = _docs(OVERLAYS["application"])
+    container = _by(docs, "Deployment")["video2vec"]["spec"]["template"]["spec"]["containers"][0]
+    env = {e["name"]: e for e in container["env"]}
+    assert env["KB_API_PATH_PREFIX"]["value"] == "tree/video/"
+    assert env["KB_API_WRITE_TOKEN"]["valueFrom"]["secretKeyRef"]["name"]
+    pod_labels = _by(docs, "Deployment")["video2vec"]["spec"]["template"]["metadata"]["labels"]
+    selector = _by(docs, "CiliumNetworkPolicy")["video2vec"]["spec"]["endpointSelector"]["matchLabels"]
+    assert selector.items() <= pod_labels.items()
