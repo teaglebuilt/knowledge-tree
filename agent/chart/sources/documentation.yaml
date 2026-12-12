@@ -1,0 +1,13 @@
+---                         # optional, bytes per page
+sources:
+  - product: kagent
+    version: latest
+    url: https://kagent.dev/docs/kagent/
+    sitemapUrl: https://kagent.dev/sitemap.xml
+  - product: agentevals
+    version: latest
+    url: https://aevals.ai/docs/
+  - product: firecrawl
+    version: latest
+    url: https://docs.firecrawl.dev/
+    sitemapUrl: https://docs.firecrawl.dev/sitemap.xml

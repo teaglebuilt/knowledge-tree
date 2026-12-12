@@ -8,6 +8,6 @@ description: >-
   Qdrant collection, and video2vec, which stores video transcripts in the
   `knowledge` collection.
 type: application
-version: 0.2.0
+version: 0.2.2
 # doc2vec release the images below are pinned to.
 appVersion: "2.18.1"

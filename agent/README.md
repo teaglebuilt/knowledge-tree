@@ -37,7 +37,7 @@ Every subagent is also deployable as a standalone Agent
 | Collection | Filled by | Searched with |
 |---|---|---|
 | `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`) | kb-mcp-read |
-| `documentation` | doc2vec, from `doc2vec.sources` on a schedule | docs-mcp (doc2vec's MCP server) |
+| `documentation` | doc2vec, from `chart/sources/doc2vec.yaml` on a schedule | docs-mcp (doc2vec's MCP server) |
 
 `documentation` is one collection for every product; queries filter by
 `productName`. It is separate from `knowledge` only because doc2vec's schema
@@ -54,7 +54,7 @@ flowchart LR
   DA -- query_documentation --> MCP[docs-mcp]
   DA -- source entry --> KA
   KA -- YAML for PR --> U
-  U -- PR: doc2vec.sources --> CM[ConfigMap doc2vec-sources]
+  U -- PR: sources/doc2vec.yaml --> CM[ConfigMap doc2vec-sources]
   CM --> CTL[doc2vec controller]
   CTL -- render --> BR[browserless]
   CTL -- embed --> GW[agentgateway /openai/v1]

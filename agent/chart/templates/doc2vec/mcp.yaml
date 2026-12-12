@@ -57,24 +57,4 @@ spec:
             {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
           resources:
             {{- toYaml $m.resources | nindent 12 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $m.name }}
-  namespace: {{ .Values.namespace }}
-  labels:
-    {{- include "knowledge-agent.labels" (dict "name" "doc2vec" "component" "mcp") | nindent 4 }}
-  {{- with $m.serviceAnnotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "knowledge-agent.doc2vecSelector" "mcp" | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ $m.port }}
-      targetPort: http
 {{- end }}

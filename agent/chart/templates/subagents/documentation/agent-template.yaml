@@ -66,7 +66,7 @@ spec:
          `robots.txt`), set `sitemap_url`.
        - Record `pages_estimate` from the map (say "approximate").
     5. **Return the source.** Status `proposed`, with `source` filled in.
-       The caller adds it to the chart's `doc2vec.sources` by pull request;
+       The caller adds it to the chart's `sources/doc2vec.yaml` by pull request;
        doc2vec indexes it on its next scheduled run.
 
     ## Final answer (always, and nothing else)

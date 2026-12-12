@@ -26,7 +26,8 @@ mcp:
     tokenSecretKey: KB_API_WRITE_TOKEN
     tokenHeader: X-KB-Write-Token
   # docs-mcp: doc2vec's MCP server (query_documentation, get_chunks) over the
-  # `documentation` collection. Deployed by this chart when doc2vec.enabled.
+  # `documentation` collection. Deployed by the doc2vec.enabled release; the
+  # agents release reaches it through the docs-mcp mesh stub.
   docs:
     createRemoteMCPServer: true
     name: docs-mcp
@@ -121,18 +122,9 @@ doc2vec:
     apiKeySecret: ""
     apiKeySecretKey: OPENAI_API_KEY
 
-  # Curated sources. Each becomes a doc2vec website source in the one config
-  # the controller runs on `schedule`. The documentation agent returns entries
-  # in exactly this shape; add them here by PR.
-  #   - product: kagent           # product_name; lowercase [a-z0-9-]
-  #     version: latest
-  #     url: https://kagent.dev/docs/kagent/
-  #     sitemapUrl: https://kagent.dev/sitemap.xml   # optional
-  #     maxSize: 1048576                            # optional, bytes per page
-  sources:
-    - product: kagent
-      version: latest
-      url: https://kagent.dev/docs/kagent/
+  # Curated sources live in sources/documentation.yaml (shipped with the chart).
+  # Entries here are appended to them, for per-deployment additions; same shape.
+  sources: []
   schedule: "17 3 * * *"
   # BM25 sparse vector per chunk, for the MCP server's hybrid search (Qdrant >= 1.18).
   keywordIndex: true
@@ -145,6 +137,8 @@ doc2vec:
     imagePullSecrets:
       - name: ghcr-secret
     port: 8080
+    # UID of the doc2vec user in the doc2vec image (adduser -u 14000).
+    runAsUser: 14000
     maxParallel: 1
     logRetentionDays: 14
     # Secret with key DATABASE_URL (postgres://…). The Postgres database and role
@@ -189,7 +183,10 @@ doc2vec:
     port: 3001
     replicas: 1
     hybridSearch: true
-    # Global so mlops agents can reach it through Cilium.
+    # Global so mlops agents can reach it through Cilium ClusterMesh. The
+    # agents release renders the same Service with no pods behind it (a mesh
+    # stub) unless meshStub is false.
+    meshStub: true
     serviceAnnotations:
       service.cilium.io/global: "true"
       service.cilium.io/shared: "true"

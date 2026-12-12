@@ -30,6 +30,8 @@ spec:
       {{- end }}
       securityContext:
         {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+        # The image's USER is the name "doc2vec"; runAsNonRoot needs the UID.
+        runAsUser: {{ $c.runAsUser }}
       containers:
         - name: controller
           image: "{{ $c.image.repository }}:{{ $c.image.tag }}"
@@ -72,7 +74,6 @@ spec:
             periodSeconds: 30
           securityContext:
             {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
-            runAsUser: {{ $b.runAsUser }}
           resources:
             {{- toYaml $c.resources | nindent 12 }}
           volumeMounts:
