@@ -72,6 +72,7 @@ spec:
             periodSeconds: 30
           securityContext:
             {{- include "knowledge-agent.containerSecurityContext" . | nindent 12 }}
+            runAsUser: {{ $b.runAsUser }}
           resources:
             {{- toYaml $c.resources | nindent 12 }}
           volumeMounts:

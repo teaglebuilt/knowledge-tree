@@ -23,6 +23,8 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- include "knowledge-agent.podSecurityContext" . | nindent 8 }}
+        # The image's USER is the name "blessuser"; runAsNonRoot needs the UID.
+        runAsUser: {{ $b.runAsUser }}
       containers:
         - name: browser
           image: "{{ $b.image.repository }}:{{ $b.image.tag }}"

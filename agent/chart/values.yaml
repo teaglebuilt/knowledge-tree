@@ -167,6 +167,8 @@ doc2vec:
       tag: latest
       pullPolicy: IfNotPresent
     port: 3000
+    # UID of blessuser in the browserless base image (BLESS_USER_ID).
+    runAsUser: 999
     # Secret with key TOKEN, shared by browserless and the controller.
     tokenSecret: doc2vec-browser
     tokenSecretKey: TOKEN
