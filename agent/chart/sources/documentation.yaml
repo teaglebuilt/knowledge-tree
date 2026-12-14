@@ -11,3 +11,7 @@ sources:
     version: latest
     url: https://docs.firecrawl.dev/
     sitemapUrl: https://docs.firecrawl.dev/sitemap.xml
+  - product: claude-code
+    version: latest
+    url: https://code.claude.com/docs/en
+    sitemapUrl: https://code.claude.com/sitemap.xml

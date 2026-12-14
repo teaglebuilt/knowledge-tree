@@ -6,8 +6,10 @@ agents:
   harness: kagent
   modelConfig: llmd-vllm-config
   plugin:
+    # Digest-pinned OCI image (public GHCR). Git sources fail golden on kagent 1.0.x.
+    oci: ghcr.io/teaglebuilt/agent-plugin-knowledge@sha256:5895d6c4c9475936436d51132cd2bc27b2a9b9571aecdafff7658b0d72801077
     url: https://github.com/teaglebuilt/knowledge
-    commit: "9a0628bf559c13ec633adf774c11583fa8c2ffc6"
+    commit: ""
     path: agent
     skills:
       - query
@@ -183,9 +185,9 @@ doc2vec:
     port: 3001
     replicas: 1
     hybridSearch: true
-    # Global so mlops agents can reach it through Cilium ClusterMesh. The
-    # agents release renders the same Service with no pods behind it (a mesh
-    # stub) unless meshStub is false.
+    # Global so agents on either cluster reach it through Cilium ClusterMesh.
+    # A release with doc2vec disabled still renders the Service, with no pods
+    # behind it (a mesh stub), unless meshStub is false.
     meshStub: true
     serviceAnnotations:
       service.cilium.io/global: "true"
@@ -237,9 +239,9 @@ video2vec:
     - name: ghcr-secret
   port: 3000
   replicas: 1
-  # Global so mlops agents and n8n reach it through Cilium ClusterMesh. The
-  # agents release renders the same Service with no pods behind it (a mesh
-  # stub) unless meshStub is false.
+  # Global so mlops agents and n8n (application) reach it through Cilium
+  # ClusterMesh. A release with video2vec disabled still renders the Service,
+  # with no pods behind it (a mesh stub), unless meshStub is false.
   meshStub: true
   serviceAnnotations:
     service.cilium.io/global: "true"

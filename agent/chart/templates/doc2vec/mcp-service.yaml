@@ -1,6 +1,6 @@
 {{- $d := .Values.doc2vec }}
 {{- $m := $d.mcp }}
-{{- if or $d.enabled (and .Values.agents.enabled $m.meshStub) }}
+{{- if or $d.enabled $m.meshStub }}
 ---
 # Rendered by both releases. Where doc2vec is disabled it selects no local
 # pods, and Cilium ClusterMesh routes it to the cluster that runs doc2vec.

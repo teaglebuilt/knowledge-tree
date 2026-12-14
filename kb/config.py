@@ -56,6 +56,9 @@ EMBED_MODEL = (
     or "BAAI/bge-small-en-v1.5"
 )
 EMBED_DIM = int(os.environ.get("KB_EMBED_DIM", "384"))
+# Chunks per ONNX run. Attention memory grows with batch x tokens^2, so
+# fastembed's default (256) of 450-token chunks can exceed the pod limit.
+EMBED_BATCH = max(1, int(os.environ.get("KB_EMBED_BATCH", "16")))
 
 CHILD_TOKENS = int(os.environ.get("KB_CHILD_TOKENS", "450"))
 CHILD_OVERLAP = int(os.environ.get("KB_CHILD_OVERLAP", "60"))

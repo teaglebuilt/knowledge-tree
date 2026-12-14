@@ -11,7 +11,7 @@ namespace: ai
 # One image for every mode (read MCP, API, sync). Publish with make docker-push.
 image:
   repository: ghcr.io/teaglebuilt/kb
-  tag: "0.5.1"
+  tag: "0.5.2"
   pullPolicy: IfNotPresent
   pullSecrets:
     - name: ghcr-secret

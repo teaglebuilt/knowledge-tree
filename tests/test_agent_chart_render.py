@@ -57,13 +57,14 @@ def test_mlops_renders_agents_and_no_workloads():
     assert set(_by(docs, "EgressPolicy")) == set(_by(docs, "Agent"))
     assert set(_by(docs, "RemoteMCPServer")) == {"kb-mcp-write", "docs-mcp", "video2vec"}
     assert not {"Deployment", "ConfigMap"} & {d["kind"] for d in docs}
-    # The only Service is video2vec's ClusterMesh stub: no pods behind it here.
-    assert set(_by(docs, "Service")) == {"video2vec"}
+    # The only Services are ClusterMesh stubs: no pods behind them here.
+    assert set(_by(docs, "Service")) == {"video2vec", "docs-mcp"}
 
 
-def test_video2vec_mesh_stub_matches_the_real_service():
-    stub = _by(_docs(OVERLAYS["mlops"]), "Service")["video2vec"]
-    real = _by(_docs(OVERLAYS["application"]), "Service")["video2vec"]
+@pytest.mark.parametrize("name", ["video2vec", "docs-mcp"])
+def test_mesh_stub_matches_the_real_service(name):
+    stub = _by(_docs(OVERLAYS["mlops"]), "Service")[name]
+    real = _by(_docs(OVERLAYS["application"]), "Service")[name]
     assert stub["spec"] == real["spec"]
     assert stub["metadata"]["annotations"]["service.cilium.io/global"] == "true"
 
