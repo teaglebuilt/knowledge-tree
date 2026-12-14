@@ -224,16 +224,11 @@ video2vec:
     timeoutSeconds: 300
     tokenSecret: kb-api-write-token
     tokenSecretKey: KB_API_WRITE_TOKEN
-
-  # Optional Secret, mounted with envFrom. YouTube blocks datacenter IPs, so
-  # without a proxy captions return {"error":"blocked"}. Keys:
-  # WEBSHARE_PROXY_USERNAME + WEBSHARE_PROXY_PASSWORD (preferred: rotating), or
-  # YT_HTTP_PROXY / YT_HTTPS_PROXY.
   proxySecret: video2vec-proxy
 
   image:
     repository: ghcr.io/teaglebuilt/video2vec
-    tag: "0.3.0"
+    tag: "0.4.0"
     pullPolicy: IfNotPresent
   imagePullSecrets:
     - name: ghcr-secret
@@ -250,9 +245,11 @@ video2vec:
     requests:
       cpu: 50m
       memory: 128Mi
+    # yt-dlp plus caption retries per request; 512Mi was OOMKilled with a
+    # few ingests in flight.
     limits:
       cpu: "1"
-      memory: 512Mi
+      memory: 1Gi
 
   # Egress: DNS, kb-api, and the public internet on 80/443 only. A proxy
   # inside the cluster or on RFC1918 would need an extra rule.

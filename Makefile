@@ -3,7 +3,7 @@ PY := uv run python
 # The one kb image: kb-api, kb-mcp-read and the sync job (must match
 # chart/values.yaml image.* unless overridden)
 IMAGE_REPO ?= ghcr.io/teaglebuilt/kb
-IMAGE_TAG  ?= 0.5.2
+IMAGE_TAG  ?= 0.5.3
 IMAGE      ?= $(IMAGE_REPO):$(IMAGE_TAG)
 GHCR_HOST  ?= ghcr.io
 GHCR_SCOPES ?= write:packages,read:packages
@@ -32,7 +32,7 @@ DOC2VEC_RELEASE ?= knowledge-agent-doc2vec
 # video2vec image, built from agent/apps/video2vec. Keep in step with
 # agent/chart video2vec.image.tag and video2vec/__init__.py.
 VIDEO2VEC_DIR ?= agent/apps/video2vec
-VIDEO2VEC_VERSION ?= 0.3.0
+VIDEO2VEC_VERSION ?= 0.4.0
 VIDEO2VEC_IMAGE ?= ghcr.io/teaglebuilt/video2vec:$(VIDEO2VEC_VERSION)
 GHCR_USER ?= teaglebuilt
 OCI_REGISTRY ?= oci://ghcr.io/teaglebuilt/charts
