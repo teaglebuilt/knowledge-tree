@@ -202,6 +202,10 @@
   },
   "active": "69ddc041a586ed06",
   "lastOpenFiles": [
+    "agent/chart/templates/doc2vec/mcp-service.yaml",
+    "agent/chart/sources/documentation.yaml",
+    "agent/chart/sources/doc2vec.yaml",
+    "agent/chart/sources",
     "tree/infrastructure/kubernetes/ai/agent-runtime/08-durable-agent-execution-temporal.md",
     "tree/infrastructure/kubernetes/ai/agent-runtime/10-agent-state-management-patterns.md",
     "kb/mcp/__pycache__/read.cpython-312.pyc",
@@ -211,9 +215,6 @@
     "tests/__pycache__/test_chatgpt_import.cpython-312-pytest-9.2.0.pyc",
     "tests/__pycache__/test_chart_render.cpython-312-pytest-9.2.0.pyc",
     "kb/api/__pycache__/security.cpython-312.pyc",
-    "kb/mcp/__pycache__/factory.cpython-312.pyc",
-    "kb/services/__pycache__/search.cpython-312.pyc",
-    "kb/services/__pycache__/write_policy.cpython-312.pyc",
     "agent/apps/video2vec/README.md",
     "tree/infrastructure/kubernetes/ai/infrastructure/15-llm-data-pipeline.md",
     "agent/video2vec/README.md",
@@ -237,7 +238,6 @@
     "tree/data/ml-pipeline-orchestration.md",
     "tree/application/books/building-micro-frontends-scaling-teams-and-projects-empowering-develop.md",
     "Untitled.canvas",
-    "tree/application/architecture/energy-power-architecture.md",
-    "tree/application/architecture/fusion-energy-monitoring.md"
+    "tree/application/architecture/energy-power-architecture.md"
   ]
 }

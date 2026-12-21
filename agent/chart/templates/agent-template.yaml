@@ -19,8 +19,11 @@ spec:
     dataSources:
       - name: kagent-builtin-prompts
         alias: builtin
+      - name: homelab-shared-prompts
+        alias: shared
   systemPrompt: |
     {{ `{{include "builtin/safety-guardrails"}}` }}
+    {{ `{{include "shared/memory-management"}}` }}
 
     # Knowledge Agent
 
