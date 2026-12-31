@@ -22,9 +22,13 @@ FRESHRSS_API_PASSWORD = os.environ.get("FRESHRSS_API_PASSWORD", "")
 PROMOTE_LABELS = _list("RSS2KB_PROMOTE_LABELS", "kb")
 PROMOTE_STARRED = _bool("RSS2KB_STARRED", "true")
 PROMOTE_CATEGORIES = _list("RSS2KB_CATEGORIES", "")
-# Categories only look this far back (by time added to FreshRSS), so adding a
-# category does not backfill its whole history.
+# Categories only take articles published (and added to FreshRSS) this
+# recently, so adding a category or a feed does not backfill its history.
 CATEGORY_MAX_AGE_HOURS = float(os.environ.get("RSS2KB_CATEGORY_MAX_AGE_HOURS", "72"))
+# Category articles must have a title matching this (empty: any). The default
+# keeps final releases ("13.4.1", "n8n@3.7.9") and drops moving tags
+# ("stable", "v2") and pre-releases ("v0.41.0-rc1", "2027.1.0b0").
+CATEGORY_TITLE_REGEX = os.environ.get("RSS2KB_CATEGORY_TITLE_REGEX", r"^\S*?\d+(\.\d+)+$")
 DONE_LABEL = os.environ.get("RSS2KB_DONE_LABEL", "kb-done")
 FAILED_LABEL = os.environ.get("RSS2KB_FAILED_LABEL", "kb-failed")
 MAX_ITEMS = int(os.environ.get("RSS2KB_MAX_ITEMS", "40"))

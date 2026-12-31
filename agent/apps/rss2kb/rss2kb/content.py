@@ -8,12 +8,15 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
-from markdownify import markdownify
+from bs4 import BeautifulSoup
+from markdownify import MarkdownConverter
 
 from . import config
 
 _BLANKS = re.compile(r"\n{3,}")
 _VIDEO_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+# Dropped with their contents; markdownify alone keeps a stripped tag's text.
+_DROP = ("script", "style", "iframe", "noscript", "form")
 
 
 class ScrapeFailed(Exception):
@@ -31,7 +34,10 @@ def is_video(url: str) -> bool:
 def html_to_markdown(html: str) -> str:
     if not html.strip():
         return ""
-    md = markdownify(html, heading_style="ATX", bullets="-", strip=["script", "style", "iframe"])
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(_DROP):
+        tag.decompose()
+    md = MarkdownConverter(heading_style="ATX", bullets="-").convert_soup(soup)
     return _BLANKS.sub("\n\n", md).strip()
 
 

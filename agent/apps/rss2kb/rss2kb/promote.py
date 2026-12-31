@@ -8,6 +8,7 @@ kb-api answers `unchanged` for a note it already holds.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -19,11 +20,16 @@ log = logging.getLogger("rss2kb")
 
 @dataclass
 class Source:
-    """A stream that promotes its articles. `queue_label` is removed once handled."""
+    """A stream that promotes its articles. `queue_label` is removed once handled.
+
+    `newer_than` bounds both when an article was added to FreshRSS and when it
+    was published: a newly imported feed's whole backlog counts as just added.
+    """
 
     stream_id: str
     queue_label: str | None = None
     newer_than: int | None = None
+    title_regex: re.Pattern | None = None
 
 
 @dataclass
@@ -55,7 +61,9 @@ def sources(reader, now: float | None = None) -> list[Source]:
     if config.PROMOTE_STARRED:
         out.append(Source(STARRED))
     since = int(now - config.CATEGORY_MAX_AGE_HOURS * 3600)
-    out += [Source(reader.label_stream(c), newer_than=since) for c in config.PROMOTE_CATEGORIES]
+    titles = re.compile(config.CATEGORY_TITLE_REGEX) if config.CATEGORY_TITLE_REGEX else None
+    out += [Source(reader.label_stream(c), newer_than=since, title_regex=titles)
+            for c in config.PROMOTE_CATEGORIES]
     return out
 
 
@@ -69,6 +77,10 @@ def pending(reader, srcs: list[Source], limit: int) -> list[tuple[Article, Sourc
             if len(out) >= limit:
                 return out
             if article.id in seen or handled & set(article.labels):
+                continue
+            if src.newer_than and article.published < src.newer_than:
+                continue
+            if src.title_regex and not src.title_regex.search(article.title):
                 continue
             seen.add(article.id)
             out.append((article, src))
