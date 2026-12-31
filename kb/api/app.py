@@ -212,8 +212,6 @@ def create_app(
             return JSONResponse({"status": "unready"}, status_code=503)
         return JSONResponse({"status": "ready"})
 
-    # --- /v1 ------------------------------------------------------------------
-
     @app.post("/v1/search", **_route("kb_search"))
     async def search(req: schemas.SearchRequest) -> schemas.SearchResponse:
         hits = await _call("kb_search", svc, req)
@@ -265,6 +263,7 @@ def create_app(
     async def legacy_ingest(request: Request) -> dict:
         _legacy("/ingest", "POST /v1/documents")
         body = await _legacy_body(request)
+        print(body)
         req = _legacy_model(
             schemas.StoreDocumentRequest,
             path=body.get("path", ""),

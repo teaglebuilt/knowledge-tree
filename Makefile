@@ -40,7 +40,7 @@ DOCKER_BUILDKIT ?= 1
 BUILDKIT_PROGRESS ?= plain
 
 .DEFAULT_GOAL := help
-.PHONY: help install extract ingest reindex index query sync mcp golden clean \
+.PHONY: help install extract books ingest reindex index query sync mcp golden clean \
         docker-build docker-login docker-push helm-deploy push-chart translate-scan \
         api helm-deploy-api helm-deploy-agent helm-deploy-doc2vec push-agent-chart doc2vec-build doc2vec-push \
         video2vec-test video2vec-build video2vec-push \
@@ -63,6 +63,9 @@ ingest: ## changed markdown -> chunk -> embed -> LanceDB
 
 reindex: ## Rebuild the BM25 full-text index (run after a bulk ingest)
 	$(PY) -m kb reindex
+
+books: ## Every pdf/epub under $$KNOWLEDGE_VOLUME_PATH/books/books -> extract -> ingest, one at a time [DRY_RUN=1] [LIMIT=n] [FORCE=1]
+	$(PY) -m kb books $(if $(DRY_RUN),--dry-run) $(if $(LIMIT),--limit $(LIMIT)) $(if $(FORCE),--force)
 
 index: extract ingest reindex ## Full local build: extract sources, ingest, rebuild FTS index
 

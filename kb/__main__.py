@@ -17,6 +17,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("reindex", help="rebuild the BM25 full-text index")
 
+    p_bk = sub.add_parser("books", help="every pdf/epub on the volume -> extract -> ingest, one at a time")
+    p_bk.add_argument("--force", action="store_true", help="re-extract and re-embed unchanged books")
+    p_bk.add_argument("--limit", type=int, help="stop after N books")
+    p_bk.add_argument("--dry-run", action="store_true", help="list books and their tree targets only")
+
     p_q = sub.add_parser("query", help="hybrid search the local index")
     p_q.add_argument("question", nargs="+")
     p_q.add_argument("-k", type=int, default=6)
@@ -68,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "ingest":
         from .ingest import run
         run(force=args.force)
+    elif args.cmd == "books":
+        from .ingest import books
+        stats = books(force=args.force, limit=args.limit, dry_run=args.dry_run)
+        return 1 if stats.get("failed") else 0
     elif args.cmd == "reindex":
         from .ingest import reindex
         reindex()

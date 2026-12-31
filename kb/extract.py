@@ -296,61 +296,97 @@ def _frontmatter(decl: Decl, source: Path, source_hash: str) -> str:
     return "---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True) + "---\n\n"
 
 
+def _is_source(p: Path) -> bool:
+    return p.suffix.lower() in BINARY_SUFFIXES and (p.is_file() or _is_bundle(p))
+
+
+def _iter_sources(base: Path):
+    """Yield pdf/epub files under base, treating exploded .epub dirs as one book."""
+    for entry in sorted(base.iterdir(), key=lambda p: p.name.lower()):
+        if entry.name.startswith("."):
+            continue
+        if _is_source(entry):
+            yield entry
+        elif entry.is_dir():
+            yield from _iter_sources(entry)
+
+
+def discover() -> list[Decl]:
+    """Every book in SOURCE_VOLUME/BOOKS_DIR; branches.yaml routing wins when declared."""
+    if not config.SOURCE_VOLUME:
+        raise ValueError("KNOWLEDGE_VOLUME_PATH is unset")
+    base = config.SOURCE_VOLUME / config.BOOKS_DIR
+    try:
+        found = list(_iter_sources(base))
+    except PermissionError as e:
+        raise OSError(
+            f"cannot list {base} ({e.strerror}) — grant your terminal "
+            "Full Disk Access / Network Volumes in System Settings › Privacy"
+        ) from e
+
+    routed: dict[str, Decl] = {}
+    for d in declarations():
+        try:
+            routed[str(d.resolve())] = d
+        except ValueError:
+            continue
+
+    out: list[Decl] = []
+    for src in found:
+        decl = routed.get(str(src))
+        if decl is None:
+            decl = Decl(_slug(src.stem), "books", (config.BOOKS_DEFAULT_DOMAIN,),
+                        str(src.relative_to(config.SOURCE_VOLUME)))
+        out.append(decl)
+    return out
+
+
+def extract_one(decl: Decl, force: bool = False) -> str:
+    """Convert one source -> tree markdown. Returns extracted|skipped|missing|failed."""
+    label = "/".join((*decl.domain, decl.bucket, decl.slug))
+    try:
+        src = decl.resolve()
+    except ValueError as e:
+        print(f"  ! {label}: {e}")
+        return "failed"
+
+    if not (src.is_file() or _is_bundle(src)):
+        print(f"  ? {label}: source not found at {decl.declared}")
+        return "missing"
+
+    target = decl.target
+    try:
+        readable = _ensure_readable(src, decl.declared)
+        src_hash = _sha256(readable)
+    except OSError as e:  # unreadable mount, permissions, vanished file
+        detail = e.strerror or str(e)
+        print(f"  ! {label}: cannot read source ({detail})")
+        return "failed"
+
+    if not force and _existing_source_hash(target) == src_hash:
+        return "skipped"
+
+    try:
+        body = _convert(readable)
+    except Exception as e:  # a bad file shouldn't sink the whole run
+        print(f"  ! {label}: {type(e).__name__}: {e}")
+        return "failed"
+
+    if not body.strip():
+        print(f"  ! {label}: empty extraction")
+        return "failed"
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(_frontmatter(decl, src, src_hash) + body + "\n", encoding="utf-8")
+    print(f"  + {target.relative_to(config.ROOT)}  <- {decl.declared}")
+    return "extracted"
+
+
 def run(force: bool = False) -> dict:
-    extracted = skipped = failed = missing = 0
-    print("extraced", extracted)
-    print("skipped", skipped)
-    print("failed", failed)
-    print("missing", missing)
-
+    counts = {"extracted": 0, "skipped": 0, "missing": 0, "failed": 0}
     for decl in declarations():
-        label = "/".join((*decl.domain, decl.bucket, decl.slug))
-        print("label", label)
-        try:
-            src = decl.resolve()
-            print("source", src)
-        except ValueError as e:
-            print(f"  ! {label}: {e}")
-            failed += 1
-            continue
-
-        if not (src.is_file() or _is_bundle(src)):
-            print(f"  ? {label}: source not found at {decl.declared}")
-            missing += 1
-            continue
-
-        target = decl.target
-        print("target", target)
-        try:
-            readable = _ensure_readable(src, decl.declared)
-            src_hash = _sha256(readable)
-        except OSError as e:  # unreadable mount, permissions, vanished file
-            detail = e.strerror or str(e)
-            print(f"  ! {label}: cannot read source ({detail})")
-            failed += 1
-            continue
-
-        if not force and _existing_source_hash(target) == src_hash:
-            skipped += 1
-            continue
-
-        try:
-            body = _convert(readable)
-            print("body", body)
-        except Exception as e:  # a bad file shouldn't sink the whole run
-            print(f"  ! {label}: {type(e).__name__}: {e}")
-            failed += 1
-            continue
-
-        if not body.strip():
-            print(f"  ! {label}: empty extraction")
-            failed += 1
-            continue
-
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(_frontmatter(decl, src, src_hash) + body + "\n", encoding="utf-8")
-        extracted += 1
-        print(f"  + {target.relative_to(config.ROOT)}  <- {decl.declared}")
+        counts[extract_one(decl, force)] += 1
+    extracted, skipped, missing, failed = counts.values()
 
     print(
         f"\nextract: {extracted} converted, {skipped} unchanged, "
