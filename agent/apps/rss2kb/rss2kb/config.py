@@ -26,9 +26,10 @@ PROMOTE_CATEGORIES = _list("RSS2KB_CATEGORIES", "")
 # recently, so adding a category or a feed does not backfill its history.
 CATEGORY_MAX_AGE_HOURS = float(os.environ.get("RSS2KB_CATEGORY_MAX_AGE_HOURS", "72"))
 # Category articles must have a title matching this (empty: any). The default
-# keeps final releases ("13.4.1", "n8n@3.7.9") and drops moving tags
+# keeps titles ending in a final version ("13.4.1", "n8n@3.7.9",
+# "FreshRSS 1.31.1") and drops moving tags
 # ("stable", "v2") and pre-releases ("v0.41.0-rc1", "2027.1.0b0").
-CATEGORY_TITLE_REGEX = os.environ.get("RSS2KB_CATEGORY_TITLE_REGEX", r"^\S*?\d+(\.\d+)+$")
+CATEGORY_TITLE_REGEX = os.environ.get("RSS2KB_CATEGORY_TITLE_REGEX", r"\d+(\.\d+)+$")
 DONE_LABEL = os.environ.get("RSS2KB_DONE_LABEL", "kb-done")
 FAILED_LABEL = os.environ.get("RSS2KB_FAILED_LABEL", "kb-failed")
 MAX_ITEMS = int(os.environ.get("RSS2KB_MAX_ITEMS", "40"))

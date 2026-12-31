@@ -198,7 +198,7 @@ def test_category_skips_old_backlog(cfg):
 
 
 @pytest.mark.parametrize("title, kept", [
-    ("13.4.1", True), ("n8n@3.7.9", True), ("v1.19.2", True),
+    ("13.4.1", True), ("n8n@3.7.9", True), ("v1.19.2", True), ("FreshRSS 1.31.1", True),
     ("stable", False), ("v2", False), ("v0.41.0-rc1", False), ("2027.1.0b0", False),
 ])
 def test_category_title_filter(cfg, title, kept):
