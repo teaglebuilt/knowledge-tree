@@ -142,8 +142,7 @@ spec:
         tools:
           - query_documentation
           - get_chunks
-    # Context7 tool names have changed across releases; bind the whole
-    # (read-only) server rather than risk a silently-failing misspelling.
+          - query_code
     - mcp:
         server:
           kind: RemoteMCPServer

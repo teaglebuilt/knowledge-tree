@@ -168,13 +168,17 @@ doc2vec:
     # Secret with key TOKEN, shared by browserless and the controller.
     tokenSecret: doc2vec-browser
     tokenSecretKey: TOKEN
+    # /dev/shm is a memory-backed emptyDir, so what Chromium writes there counts
+    # against limits.memory. Keep the limit well above shmSize.
+    shmSize: 1Gi
     resources:
       requests:
         cpu: 100m
-        memory: 512Mi
+        memory: 1Gi
       limits:
         cpu: "2"
-        memory: 2Gi
+        # 2Gi was OOMKilled rendering kagent.dev.
+        memory: 4Gi
 
   mcp:
     name: docs-mcp

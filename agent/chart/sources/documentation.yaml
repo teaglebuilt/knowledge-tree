@@ -1,4 +1,4 @@
----                         # optional, bytes per page
+---
 sources:
   - product: kagent
     version: latest
