@@ -90,14 +90,6 @@ api: ## Run kb-api on :3000 (/v1, /openapi.json, /mcp). Needs KB_API_WRITE_TOKEN
 openapi: ## Print the kb-api OpenAPI document
 	@$(PY) -c "import json; from kb.api.app import app; print(json.dumps(app.openapi(), indent=2))"
 
-mcp-retrieval: ## (deprecated) use `make mcp`
-	@echo "make mcp-retrieval is deprecated; use make mcp" >&2
-	@$(MAKE) --no-print-directory mcp
-
-ingest-api: ## (deprecated) use `make api`
-	@echo "make ingest-api is deprecated; use make api (ANON=1 for anonymous local writes)" >&2
-	@$(MAKE) --no-print-directory api
-
 import-chatgpt: ## ChatGPT export -> chatgpt_history: make import-chatgpt FILE=~/Downloads/x.zip [DRY_RUN=1] [POLICY=p.yaml] [PRUNE=1]
 	@test -n "$(FILE)" || (echo "FILE=<export.zip> is required"; exit 1)
 	$(PY) -m kb import-chatgpt "$(FILE)" $(if $(DRY_RUN),--dry-run) \
