@@ -121,9 +121,10 @@ Prerequisites on mlops:
 - kb-api's agent write policy must allow `tree/agent/` and `article`
   (`api.mcpWrite` in the knowledge-tree chart; on by default from 4.0.0).
 
-Skills load only after `agents.plugin.commit` is set to a full commit SHA that
-contains `agent/skills/`. Until then the knowledge-agent runs on its system
-prompt, which summarizes the same procedures.
+Skills load from the digest-pinned `agents.plugin.oci` image. A git
+`agents.plugin.commit` is the fallback when `oci` is empty. With neither set,
+the knowledge-agent runs on its system prompt, which summarizes the same
+procedures.
 
 ```bash
 helm lint agent/chart

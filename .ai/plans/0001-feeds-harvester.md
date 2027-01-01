@@ -20,7 +20,7 @@ is zero.
 | vLLM serves Qwen3-8B-AWQ with 32k context (`--max-model-len 32768`) | An agent that crawls 20 pages and writes notes overflows context and misuses tools. Harvesting is plain code. The LLM only does small per-document steps. |
 | kagent 1.0.1 has no scheduling CRD (Agent, AgentTemplate, Harness, ModelConfig, EgressPolicy, …) and the clusters run no Argo Workflows or KEDA | Schedules are Kubernetes CronJobs. n8n keeps the YouTube workflow it already runs. |
 | video2vec precedent: the transcript never passes through a model | The same applies here. Scraped markdown is stored verbatim. The LLM adds metadata, plus an optional summary. |
-| Git is the inventory of what gets crawled (doc2vec's `sources/documentation.yaml`) | Feeds live in `agent/chart/sources/feeds.yaml` and change only through a PR. Agents propose entries, they never write them. |
+| Git is the inventory of what gets crawled (doc2vec's `doc2vec.sources` values) | Feeds live in `agent/chart/sources/feeds.yaml` and change only through a PR. Agents propose entries, they never write them. |
 | One chunker and one embedding space (`kb.chunk`, bge-small 384-d) | Every write goes through `POST /v1/documents` on kb-api. The harvester never embeds anything itself. |
 | vLLM serves no embedding model | Firecrawl features that need embeddings fail. Markdown scrape, crawl, map, search and JSON extract work. |
 
@@ -112,7 +112,7 @@ Three paths in knowledge-agent:
 - **Weekly digest.** A CronJob in feed2kb writes `tree/feeds/_digest/<yyyy-ww>.md`, listing
   documents harvested that week grouped by branch, with summaries.
 - Each is a single bounded task that fits in 32k context. A2A uses `/agents/{ns}/{name}`
-  with the A2A 1.0 header, as `agents/.taskfiles/evals/invoke.sh` does.
+  with the A2A 1.0 header, as `agents/.taskfiles/evals/scripts/invoke.sh` does.
 
 ## Phases
 

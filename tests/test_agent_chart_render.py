@@ -86,16 +86,28 @@ def test_only_the_video_agent_binds_ingest_video():
     assert binders == {"video"}
 
 
-def test_plugin_attaches_only_with_a_pinned_commit():
-    unpinned = _by(_docs(["--set-string", "agents.plugin.commit="]), "AgentTemplate")["knowledge-agent"]
+def test_plugin_attaches_from_oci_digest_or_git_commit():
+    default = _by(_docs([]), "AgentTemplate")["knowledge-agent"]
+    (oci_plugin,) = default["spec"]["plugins"]
+    assert oci_plugin["source"]["oci"].startswith("ghcr.io/teaglebuilt/agent-plugin-knowledge@sha256:")
+    assert set(oci_plugin["skills"]) == {"query", "insert", "collect"}
+
+    unpinned = _by(
+        _docs(["--set-string", "agents.plugin.oci=", "--set-string", "agents.plugin.commit="]),
+        "AgentTemplate",
+    )["knowledge-agent"]
     assert "plugins" not in unpinned["spec"]
+
     sha = "0" * 40
-    pinned = _by(_docs(["--set-string", f"agents.plugin.commit={sha}"]), "AgentTemplate")["knowledge-agent"]
-    (plugin,) = pinned["spec"]["plugins"]
-    assert plugin["source"]["git"]["commit"] == sha
-    assert plugin["source"]["path"] == "agent"
-    assert set(plugin["skills"]) == {"query", "insert", "collect"}
-    for skill in plugin["skills"]:
+    pinned = _by(
+        _docs(["--set-string", "agents.plugin.oci=", "--set-string", f"agents.plugin.commit={sha}"]),
+        "AgentTemplate",
+    )["knowledge-agent"]
+    (git_plugin,) = pinned["spec"]["plugins"]
+    assert git_plugin["source"]["git"]["commit"] == sha
+    assert git_plugin["source"]["path"] == "agent"
+    assert set(git_plugin["skills"]) == {"query", "insert", "collect"}
+    for skill in git_plugin["skills"]:
         assert (CHART.parent / "skills" / skill / "SKILL.md").is_file(), skill
 
 
