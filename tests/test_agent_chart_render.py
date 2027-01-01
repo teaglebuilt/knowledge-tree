@@ -136,6 +136,20 @@ def test_sources_config_targets_the_one_documentation_collection():
         assert params["collection_name"] == "documentation"
 
 
+def test_values_sources_replace_chart_defaults(tmp_path):
+    values = tmp_path / "sources.yaml"
+    values.write_text(
+        "doc2vec:\n"
+        "  sources:\n"
+        "    - product: cilium\n"
+        "      version: stable\n"
+        "      url: https://docs.cilium.io/en/stable/\n"
+    )
+    docs = _docs(OVERLAYS["application"] + ["-f", str(values)])
+    config = yaml.safe_load(_by(docs, "ConfigMap")["doc2vec-sources"]["data"]["documentation.yaml"])
+    assert [s["product_name"] for s in config["sources"]] == ["cilium"]
+
+
 @pytest.mark.parametrize("bad", [
     "doc2vec.sources[0].url=http://kagent.dev/docs/",
     "doc2vec.sources[0].product=Kagent Docs",

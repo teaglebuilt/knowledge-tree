@@ -28,7 +28,8 @@ turn its answer into the change the user needs.
    | `failed` | Relay the `errors` and stop. |
 
 3. **Format a `proposed` source** exactly like this, for
-   `agent/chart/values.yaml` → `doc2vec.sources`:
+   the deployment's `doc2vec.sources` values (homelab overlay, or
+   `agent/chart/values.yaml` when no overlay override is set):
 
    ```yaml
    - product: cilium
