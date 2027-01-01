@@ -5,9 +5,10 @@ description: >-
   Knowledge agent for the knowledge tree — the kagent knowledge-agent with its
   documentation, knowledge-scout and video subagents, plus the doc2vec documentation
   indexer (controller, browser, MCP server) that fills the `documentation`
-  Qdrant collection, and video2vec, which stores video transcripts in the
-  `knowledge` collection.
+  Qdrant collection, video2vec, which stores video transcripts in the
+  `knowledge` collection, and rss2kb, which stores promoted FreshRSS articles
+  there.
 type: application
-version: 0.2.4
+version: 0.3.1
 # doc2vec release the images below are pinned to.
 appVersion: "2.18.1"

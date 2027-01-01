@@ -16,6 +16,11 @@ SOURCE_VOLUME = Path(_vol).expanduser() if _vol else None
 _cache = os.environ.get("KB_SOURCE_CACHE", "").strip()
 SOURCE_CACHE = Path(_cache).expanduser() if _cache else ROOT / ".cache" / "sources"
 
+# `kb books` walks SOURCE_VOLUME/BOOKS_DIR; books not declared in branches.yaml
+# land under tree/<BOOKS_DEFAULT_DOMAIN>/books/.
+BOOKS_DIR = os.environ.get("KB_BOOKS_DIR", "books/books").strip("/")
+BOOKS_DEFAULT_DOMAIN = os.environ.get("KB_BOOKS_DEFAULT_DOMAIN", "unsorted")
+
 TREE_DIR = os.environ.get("KB_TREE_DIR", "tree")
 BRANCHES_PATH = Path(os.environ.get("KB_BRANCHES", ROOT / TREE_DIR / "branches.yaml"))
 SOPS_CONFIG_PATH = Path(os.environ.get("KB_SOPS_CONFIG", ROOT / ".sops.yaml"))

@@ -1,10 +1,9 @@
 {{- if .Values.doc2vec.enabled }}
 {{- $d := .Values.doc2vec }}
-{{- $file := .Files.Get "sources/documentation.yaml" | fromYaml }}
-{{- with $file.Error }}
-{{- fail (printf "sources/documentation.yaml: %s" .) }}
+{{- $sources := $d.sources | default list }}
+{{- if not $sources }}
+{{- fail "doc2vec.sources must list at least one source" }}
 {{- end }}
-{{- $sources := concat ($file.sources | default list) ($d.sources | default list) }}
 ---
 # One doc2vec config holding every curated source. The controller re-reads it
 # on change (content-hash polling), so a values change needs no restart.

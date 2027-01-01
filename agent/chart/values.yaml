@@ -124,9 +124,29 @@ doc2vec:
     apiKeySecret: ""
     apiKeySecretKey: OPENAI_API_KEY
 
-  # Curated sources live in sources/documentation.yaml (shipped with the chart).
-  # Entries here are appended to them, for per-deployment additions; same shape.
-  sources: []
+  # Default documentation sources. Helm replaces this whole list when an
+  # overlay sets doc2vec.sources, so a deployment can own the inventory
+  # without republishing the chart.
+  sources:
+    - product: kagent
+      version: latest
+      url: https://kagent.dev/docs/kagent/
+      sitemapUrl: https://kagent.dev/sitemap.xml
+    - product: agentevals
+      version: latest
+      url: https://aevals.ai/docs/
+    - product: firecrawl
+      version: latest
+      url: https://docs.firecrawl.dev/
+      sitemapUrl: https://docs.firecrawl.dev/sitemap.xml
+    - product: claude-code
+      version: latest
+      url: https://code.claude.com/docs/en
+      sitemapUrl: https://code.claude.com/sitemap.xml
+    - product: taskfile
+      version: latest
+      url: https://taskfile.dev/docs/
+      sitemapUrl: https://taskfile.dev/sitemap.xml
   schedule: "17 3 * * *"
   # BM25 sparse vector per chunk, for the MCP server's hybrid search (Qdrant >= 1.18).
   keywordIndex: true
@@ -257,5 +277,81 @@ video2vec:
 
   # Egress: DNS, kb-api, and the public internet on 80/443 only. A proxy
   # inside the cluster or on RFC1918 would need an extra rule.
+  networkPolicy:
+    enabled: true
+
+# rss2kb: FreshRSS articles promoted with a label, a star or a category ->
+# the `knowledge` collection, through kb-api. CronJobs, no Service. Runs next
+# to FreshRSS, Firecrawl and kb-api (application); videos go to video2vec
+# through its mesh Service. Source: agent/apps/rss2kb.
+rss2kb:
+  enabled: false
+  name: rss2kb
+  image:
+    repository: ghcr.io/teaglebuilt/rss2kb
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: ghcr-secret
+
+  promote:
+    schedule: "*/30 * * * *"
+    # Articles per run; the rest wait for the next run.
+    maxItems: 40
+  digest:
+    enabled: true
+    # Sunday night UTC, so the note is named for the ISO week just ending.
+    schedule: "30 23 * * 0"
+    days: 7
+
+  freshrss:
+    url: http://freshrss.feeds.svc.cluster.local
+    user: teaglebuilt
+    # The API password freshrss-mcp uses. Lives in `feeds`; reflected into
+    # this namespace (reflector annotations on the homelab freshrss-admin Secret).
+    passwordSecret: freshrss-admin
+    passwordSecretKey: admin-api-password
+
+  # FreshRSS labels. Keep in step with the feed-agent chart (homelab
+  # platform/feed/agent/chart, `labels`).
+  labels:
+    promote: kb
+    done: kb-done
+    failed: kb-failed
+  starred: true
+  # Folders promoted without triage, limited to final releases published in
+  # the last categoryMaxAgeHours.
+  categories:
+    - GitHub Releases
+  categoryMaxAgeHours: 72
+  categoryTitleRegex: '\d+(\.\d+)+$'
+  # A feed body at least this long is stored as is; shorter ones are scraped.
+  minFeedChars: 1500
+
+  # Self-hosted Firecrawl; markdown only, so no LLM calls.
+  firecrawl:
+    url: http://firecrawl-firecrawl-api.automation.svc.cluster.local:3002
+    apiKey: fc-self-hosted
+  video2vecUrl: http://video2vec.ai.svc.cluster.local:3000
+
+  kbApi:
+    url: http://kb-api.ai.svc.cluster.local:3000
+    # Notes land at <pathPrefix><category>/<feed>/<slug>.md. Must sit inside
+    # kb-api's api.writePolicy.pathPrefixes (knowledge-tree chart).
+    pathPrefix: tree/feeds/
+    timeoutSeconds: 300
+    tokenSecret: kb-api-write-token
+    tokenSecretKey: KB_API_WRITE_TOKEN
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+  # Egress: DNS, FreshRSS, Firecrawl, kb-api and video2vec only. Firecrawl
+  # fetches the pages, so rss2kb never reaches the internet itself.
   networkPolicy:
     enabled: true

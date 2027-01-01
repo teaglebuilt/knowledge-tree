@@ -1,12 +1,14 @@
 # Knowledge Agent
 
 The kagent agents for the knowledge tree, the doc2vec indexer they read
-vendor documentation from, and video2vec, which stores video transcripts. This folder is two things:
+vendor documentation from, video2vec, which stores video transcripts, and
+rss2kb, which stores promoted FreshRSS articles. This folder is two things:
 
 - an **Agent Plugins package** (`plugin.json` + `skills/`) that kagent clones
   at a pinned commit and loads into the knowledge-agent, and
 - the **`knowledge-agent` Helm chart** (`chart/`) that deploys the agents,
-  doc2vec and video2vec (source in [`apps/video2vec/`](apps/video2vec/README.md)).
+  doc2vec, video2vec (source in [`apps/video2vec/`](apps/video2vec/README.md))
+  and rss2kb (source in [`apps/rss2kb/`](apps/rss2kb/README.md)).
 
 The knowledge-tree chart (`../chart`) still owns kb-mcp-read, kb-api and
 `kb sync`. This chart only references them.
@@ -36,8 +38,8 @@ Every subagent is also deployable as a standalone Agent
 
 | Collection | Filled by | Searched with |
 |---|---|---|
-| `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`) | kb-mcp-read |
-| `documentation` | doc2vec, from `chart/sources/doc2vec.yaml` on a schedule | docs-mcp (doc2vec's MCP server) |
+| `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`, video2vec, rss2kb) | kb-mcp-read |
+| `documentation` | doc2vec, from `doc2vec.sources` on a schedule | docs-mcp (doc2vec's MCP server) |
 
 `documentation` is one collection for every product; queries filter by
 `productName`. It is separate from `knowledge` only because doc2vec's schema
@@ -54,7 +56,7 @@ flowchart LR
   DA -- query_documentation --> MCP[docs-mcp]
   DA -- source entry --> KA
   KA -- YAML for PR --> U
-  U -- PR: sources/doc2vec.yaml --> CM[ConfigMap doc2vec-sources]
+  U -- PR: doc2vec.sources --> CM[ConfigMap doc2vec-sources]
   CM --> CTL[doc2vec controller]
   CTL -- render --> BR[browserless]
   CTL -- embed --> GW[agentgateway /openai/v1]
@@ -62,10 +64,12 @@ flowchart LR
   MCP --> Q
 ```
 
-Sources live in git, so git stays the inventory of what is crawled. The agent
-cannot change what doc2vec crawls on its own: the controller API has no
-authentication and its configs expand `${ENV}` values, so it is never exposed
-to an agent.
+Sources live in git, so git stays the inventory of what is crawled. Chart
+defaults are `doc2vec.sources` in `chart/values.yaml`; the homelab overlay
+replaces that list, so adding or removing a source is a values change and
+does not need a chart republish. The agent cannot change what doc2vec crawls
+on its own: the controller API has no authentication and its configs expand
+`${ENV}` values, so it is never exposed to an agent.
 
 ## How videos get stored
 
@@ -85,7 +89,27 @@ model. Notes land at `tree/video/<source>/<video_id>.md` with
 `source_type: video`. Each platform is a source; see
 [video2vec](apps/video2vec/README.md#adding-a-source) to add one.
 
-## Deploy
+## How feed articles get stored
+
+```mermaid
+flowchart LR
+  FY[homelab feeds.yaml] --> FR[(FreshRSS)]
+  U[user: star / label kb] --> FR
+  TR[feed-agent triage CronJob] -- label kb / kb-skip --> FR
+  R[rss2kb CronJob] -- promoted, unhandled --> FR
+  R -- short excerpt --> FC[Firecrawl /v2/scrape]
+  R -- YouTube --> V2V[video2vec]
+  R -- POST /v1/documents --> API[kb-api]
+  API --> Q[(Qdrant knowledge)]
+  R -- kb-done / kb-failed --> FR
+```
+
+The feed-agent (homelab `platform/feed/agent`) decides what is worth keeping;
+rss2kb stores it in code. Notes land at
+`tree/feeds/<category>/<feed>/<slug>.md` with `source_type: feed`, and a weekly
+digest at `tree/feeds/_digest/<year>-w<week>.md`. See
+[rss2kb](apps/rss2kb/README.md).
+
 
 Two releases, like the knowledge-tree chart:
 
