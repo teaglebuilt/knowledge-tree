@@ -34,6 +34,11 @@ DOC2VEC_RELEASE ?= knowledge-agent-doc2vec
 VIDEO2VEC_DIR ?= agent/apps/video2vec
 VIDEO2VEC_VERSION ?= 0.4.0
 VIDEO2VEC_IMAGE ?= ghcr.io/teaglebuilt/video2vec:$(VIDEO2VEC_VERSION)
+# rss2kb image, built from agent/apps/rss2kb. Keep in step with
+# agent/chart rss2kb.image.tag and rss2kb/__init__.py.
+RSS2KB_DIR ?= agent/apps/rss2kb
+RSS2KB_VERSION ?= 0.1.0
+RSS2KB_IMAGE ?= ghcr.io/teaglebuilt/rss2kb:$(RSS2KB_VERSION)
 GHCR_USER ?= teaglebuilt
 OCI_REGISTRY ?= oci://ghcr.io/teaglebuilt/charts
 DOCKER_BUILDKIT ?= 1
@@ -44,6 +49,7 @@ BUILDKIT_PROGRESS ?= plain
         docker-build docker-login docker-push helm-deploy push-chart translate-scan \
         api helm-deploy-api helm-deploy-agent helm-deploy-doc2vec push-agent-chart doc2vec-build doc2vec-push \
         video2vec-test video2vec-build video2vec-push \
+        rss2kb-test rss2kb-build rss2kb-push \
         import-chatgpt test openapi \
         mcp-retrieval ingest-api helm-deploy-ingest \
         secrets-status secrets-encrypt secrets-decrypt secrets-check secrets-config secrets-hooks
@@ -203,6 +209,17 @@ video2vec-build: ## Build the video2vec image for this machine's arch (loads int
 video2vec-push: docker-login ## Build the video2vec image for DOC2VEC_PLATFORMS and push it to GHCR
 	docker buildx build --platform $(DOC2VEC_PLATFORMS) -t $(VIDEO2VEC_IMAGE) --push $(VIDEO2VEC_DIR)
 	@echo "pushed $(VIDEO2VEC_IMAGE)"
+
+rss2kb-test: ## Run the rss2kb unit tests
+	cd $(RSS2KB_DIR) && uv run --no-project --with-requirements requirements.txt --with pytest python -m pytest -q tests
+
+rss2kb-build: ## Build the rss2kb image for this machine's arch (loads into local docker)
+	DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) BUILDKIT_PROGRESS=$(BUILDKIT_PROGRESS) \
+		docker build -t $(RSS2KB_IMAGE) $(RSS2KB_DIR)
+
+rss2kb-push: docker-login ## Build the rss2kb image for DOC2VEC_PLATFORMS and push it to GHCR
+	docker buildx build --platform $(DOC2VEC_PLATFORMS) -t $(RSS2KB_IMAGE) --push $(RSS2KB_DIR)
+	@echo "pushed $(RSS2KB_IMAGE)"
 
 helm-deploy-ingest: ## (deprecated) use `make helm-deploy-api`; installs the NEW release beside the old one
 	@echo "make helm-deploy-ingest is deprecated; running make helm-deploy-api (release $(API_RELEASE))." >&2

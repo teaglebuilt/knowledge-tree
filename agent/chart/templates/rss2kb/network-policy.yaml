@@ -1,0 +1,56 @@
+{{- if and .Values.rss2kb.enabled .Values.rss2kb.networkPolicy.enabled }}
+---
+# rss2kb reads untrusted feed content but fetches nothing itself: Firecrawl
+# renders pages. Egress is DNS and the four services it calls.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rss2kb
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "rss2kb" "component" "cronjob") | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "knowledge-agent.rss2kbSelector" . | nindent 6 }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: feeds
+            app: freshrss
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            app: firecrawl-api
+      toPorts:
+        - ports:
+            - port: "3002"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: kb-api
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    # video2vec runs on mlops; ClusterMesh routes its global Service there.
+    - toEndpoints:
+        - matchLabels:
+            {{- include "knowledge-agent.video2vecSelector" . | nindent 12 }}
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+{{- end }}

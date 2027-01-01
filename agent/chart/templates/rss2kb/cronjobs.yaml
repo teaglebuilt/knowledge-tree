@@ -1,0 +1,106 @@
+{{- if .Values.rss2kb.enabled }}
+{{- $r := .Values.rss2kb }}
+{{- $jobs := list (dict "name" "promote" "schedule" $r.promote.schedule "args" (list "promote")) }}
+{{- if $r.digest.enabled }}
+{{- $jobs = append $jobs (dict "name" "digest" "schedule" $r.digest.schedule "args" (list "digest")) }}
+{{- end }}
+{{- range $jobs }}
+---
+# rss2kb {{ .name }}: state lives in FreshRSS labels, so a killed run loses nothing.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $r.name }}-{{ .name }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "knowledge-agent.labels" (dict "name" "rss2kb" "component" .name) | nindent 4 }}
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1500
+      template:
+        metadata:
+          labels:
+            {{- include "knowledge-agent.rss2kbSelector" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          {{- with $r.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            {{- include "knowledge-agent.podSecurityContext" $ | nindent 12 }}
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+            - name: rss2kb
+              image: "{{ $r.image.repository }}:{{ $r.image.tag }}"
+              imagePullPolicy: {{ $r.image.pullPolicy }}
+              args: {{ toJson .args }}
+              env:
+                - name: FRESHRSS_URL
+                  value: {{ $r.freshrss.url | quote }}
+                - name: FRESHRSS_USER
+                  value: {{ $r.freshrss.user | quote }}
+                - name: FRESHRSS_API_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $r.freshrss.passwordSecret }}
+                      key: {{ $r.freshrss.passwordSecretKey }}
+                - name: RSS2KB_PROMOTE_LABELS
+                  value: {{ $r.labels.promote | quote }}
+                - name: RSS2KB_DONE_LABEL
+                  value: {{ $r.labels.done | quote }}
+                - name: RSS2KB_FAILED_LABEL
+                  value: {{ $r.labels.failed | quote }}
+                - name: RSS2KB_STARRED
+                  value: {{ $r.starred | quote }}
+                - name: RSS2KB_CATEGORIES
+                  value: {{ join "," $r.categories | quote }}
+                - name: RSS2KB_CATEGORY_MAX_AGE_HOURS
+                  value: {{ $r.categoryMaxAgeHours | quote }}
+                - name: RSS2KB_CATEGORY_TITLE_REGEX
+                  value: {{ $r.categoryTitleRegex | quote }}
+                - name: RSS2KB_MAX_ITEMS
+                  value: {{ $r.promote.maxItems | quote }}
+                - name: RSS2KB_MIN_FEED_CHARS
+                  value: {{ $r.minFeedChars | quote }}
+                - name: RSS2KB_DIGEST_DAYS
+                  value: {{ $r.digest.days | quote }}
+                - name: FIRECRAWL_URL
+                  value: {{ $r.firecrawl.url | quote }}
+                - name: FIRECRAWL_API_KEY
+                  value: {{ $r.firecrawl.apiKey | quote }}
+                - name: VIDEO2VEC_URL
+                  value: {{ $r.video2vecUrl | quote }}
+                - name: KB_API_URL
+                  value: {{ $r.kbApi.url | quote }}
+                - name: KB_API_PATH_PREFIX
+                  value: {{ $r.kbApi.pathPrefix | quote }}
+                - name: KB_API_TIMEOUT_SECONDS
+                  value: {{ $r.kbApi.timeoutSeconds | quote }}
+                - name: KB_API_WRITE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $r.kbApi.tokenSecret }}
+                      key: {{ $r.kbApi.tokenSecretKey }}
+              securityContext:
+                {{- include "knowledge-agent.containerSecurityContext" $ | nindent 16 }}
+                readOnlyRootFilesystem: true
+              resources:
+                {{- toYaml $r.resources | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}
+{{- end }}

@@ -107,3 +107,9 @@ capabilities:
 app.kubernetes.io/name: video2vec
 app.kubernetes.io/component: api
 {{- end -}}
+
+{{/* rss2kb selector labels (both CronJobs' pods). */}}
+{{- define "knowledge-agent.rss2kbSelector" -}}
+app.kubernetes.io/name: rss2kb
+app.kubernetes.io/part-of: knowledge-tree
+{{- end -}}
