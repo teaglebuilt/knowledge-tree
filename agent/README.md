@@ -1,12 +1,14 @@
 # Knowledge Agent
 
 The kagent agents for the knowledge tree, the doc2vec indexer they read
-vendor documentation from, and video2vec, which stores video transcripts. This folder is two things:
+vendor documentation from, video2vec, which stores video transcripts, and
+rss2kb, which stores promoted FreshRSS articles. This folder is two things:
 
 - an **Agent Plugins package** (`plugin.json` + `skills/`) that kagent clones
   at a pinned commit and loads into the knowledge-agent, and
 - the **`knowledge-agent` Helm chart** (`chart/`) that deploys the agents,
-  doc2vec and video2vec (source in [`apps/video2vec/`](apps/video2vec/README.md)).
+  doc2vec, video2vec (source in [`apps/video2vec/`](apps/video2vec/README.md))
+  and rss2kb (source in [`apps/rss2kb/`](apps/rss2kb/README.md)).
 
 The knowledge-tree chart (`../chart`) still owns kb-mcp-read, kb-api and
 `kb sync`. This chart only references them.
@@ -36,7 +38,7 @@ Every subagent is also deployable as a standalone Agent
 
 | Collection | Filled by | Searched with |
 |---|---|---|
-| `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`) | kb-mcp-read |
+| `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`, video2vec, rss2kb) | kb-mcp-read |
 | `documentation` | doc2vec, from `chart/sources/doc2vec.yaml` on a schedule | docs-mcp (doc2vec's MCP server) |
 
 `documentation` is one collection for every product; queries filter by
@@ -85,7 +87,27 @@ model. Notes land at `tree/video/<source>/<video_id>.md` with
 `source_type: video`. Each platform is a source; see
 [video2vec](apps/video2vec/README.md#adding-a-source) to add one.
 
-## Deploy
+## How feed articles get stored
+
+```mermaid
+flowchart LR
+  FY[homelab feeds.yaml] --> FR[(FreshRSS)]
+  U[user: star / label kb] --> FR
+  TR[feed-agent triage CronJob] -- label kb / kb-skip --> FR
+  R[rss2kb CronJob] -- promoted, unhandled --> FR
+  R -- short excerpt --> FC[Firecrawl /v2/scrape]
+  R -- YouTube --> V2V[video2vec]
+  R -- POST /v1/documents --> API[kb-api]
+  API --> Q[(Qdrant knowledge)]
+  R -- kb-done / kb-failed --> FR
+```
+
+The feed-agent (homelab `platform/feed/agent`) decides what is worth keeping;
+rss2kb stores it in code. Notes land at
+`tree/feeds/<category>/<feed>/<slug>.md` with `source_type: feed`, and a weekly
+digest at `tree/feeds/_digest/<year>-w<week>.md`. See
+[rss2kb](apps/rss2kb/README.md).
+
 
 Two releases, like the knowledge-tree chart:
 
