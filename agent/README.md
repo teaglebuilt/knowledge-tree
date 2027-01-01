@@ -39,7 +39,7 @@ Every subagent is also deployable as a standalone Agent
 | Collection | Filled by | Searched with |
 |---|---|---|
 | `knowledge` | `kb sync` (the git vault) and kb-api writes (n8n, `insert`, video2vec, rss2kb) | kb-mcp-read |
-| `documentation` | doc2vec, from `chart/sources/doc2vec.yaml` on a schedule | docs-mcp (doc2vec's MCP server) |
+| `documentation` | doc2vec, from `doc2vec.sources` on a schedule | docs-mcp (doc2vec's MCP server) |
 
 `documentation` is one collection for every product; queries filter by
 `productName`. It is separate from `knowledge` only because doc2vec's schema
@@ -56,7 +56,7 @@ flowchart LR
   DA -- query_documentation --> MCP[docs-mcp]
   DA -- source entry --> KA
   KA -- YAML for PR --> U
-  U -- PR: sources/doc2vec.yaml --> CM[ConfigMap doc2vec-sources]
+  U -- PR: doc2vec.sources --> CM[ConfigMap doc2vec-sources]
   CM --> CTL[doc2vec controller]
   CTL -- render --> BR[browserless]
   CTL -- embed --> GW[agentgateway /openai/v1]
@@ -64,10 +64,12 @@ flowchart LR
   MCP --> Q
 ```
 
-Sources live in git, so git stays the inventory of what is crawled. The agent
-cannot change what doc2vec crawls on its own: the controller API has no
-authentication and its configs expand `${ENV}` values, so it is never exposed
-to an agent.
+Sources live in git, so git stays the inventory of what is crawled. Chart
+defaults are `doc2vec.sources` in `chart/values.yaml`; the homelab overlay
+replaces that list, so adding or removing a source is a values change and
+does not need a chart republish. The agent cannot change what doc2vec crawls
+on its own: the controller API has no authentication and its configs expand
+`${ENV}` values, so it is never exposed to an agent.
 
 ## How videos get stored
 

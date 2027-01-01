@@ -124,9 +124,29 @@ doc2vec:
     apiKeySecret: ""
     apiKeySecretKey: OPENAI_API_KEY
 
-  # Curated sources live in sources/documentation.yaml (shipped with the chart).
-  # Entries here are appended to them, for per-deployment additions; same shape.
-  sources: []
+  # Default documentation sources. Helm replaces this whole list when an
+  # overlay sets doc2vec.sources, so a deployment can own the inventory
+  # without republishing the chart.
+  sources:
+    - product: kagent
+      version: latest
+      url: https://kagent.dev/docs/kagent/
+      sitemapUrl: https://kagent.dev/sitemap.xml
+    - product: agentevals
+      version: latest
+      url: https://aevals.ai/docs/
+    - product: firecrawl
+      version: latest
+      url: https://docs.firecrawl.dev/
+      sitemapUrl: https://docs.firecrawl.dev/sitemap.xml
+    - product: claude-code
+      version: latest
+      url: https://code.claude.com/docs/en
+      sitemapUrl: https://code.claude.com/sitemap.xml
+    - product: taskfile
+      version: latest
+      url: https://taskfile.dev/docs/
+      sitemapUrl: https://taskfile.dev/sitemap.xml
   schedule: "17 3 * * *"
   # BM25 sparse vector per chunk, for the MCP server's hybrid search (Qdrant >= 1.18).
   keywordIndex: true

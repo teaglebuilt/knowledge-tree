@@ -9,6 +9,6 @@ description: >-
   `knowledge` collection, and rss2kb, which stores promoted FreshRSS articles
   there.
 type: application
-version: 0.3.0
+version: 0.3.1
 # doc2vec release the images below are pinned to.
 appVersion: "2.18.1"
